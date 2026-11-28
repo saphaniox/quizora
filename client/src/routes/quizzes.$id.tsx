@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Award, Bookmark, Flag, Loader2, ShieldCheck } from "lucide-react";
@@ -49,6 +49,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/quizzes/$id")({
   head: ({ params }) => ({
@@ -74,6 +82,15 @@ export const Route = createFileRoute("/quizzes/$id")({
 });
 
 type Mode = 10 | 25 | 50 | 100 | 200 | "full";
+
+const questionIssueOptions = [
+  "The answer marked correct is wrong",
+  "The question is unclear or confusing",
+  "There is a spelling or grammar mistake",
+  "The question has outdated information",
+  "This question is duplicated",
+  "Other",
+] as const;
 
 function storedCountryToOption(country: PlayerCountry | null): CountryDialCode | null {
   if (!country) return null;
@@ -131,6 +148,12 @@ function QuizPage() {
   const [elapsed, setElapsed] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [reportedQuestions, setReportedQuestions] = useState<string[]>([]);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [questionIssue, setQuestionIssue] = useState<(typeof questionIssueOptions)[number]>(
+    questionIssueOptions[0],
+  );
+  const [questionIssueDetails, setQuestionIssueDetails] = useState("");
+  const [sendingQuestionReport, setSendingQuestionReport] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [certificatePromptMode, setCertificatePromptMode] = useState<Mode | null>(null);
   const [pauseDialogOpen, setPauseDialogOpen] = useState(false);
@@ -278,15 +301,40 @@ function QuizPage() {
     }
   }, [quiz, submitting, playerName, attemptCountry, answers, questions, account?.id, navigate]);
 
-  const handleReportQuestion = async () => {
+  const openQuestionReport = () => {
+    if (!current || reportedQuestions.includes(current.id)) return;
+    setQuestionIssue(questionIssueOptions[0]);
+    setQuestionIssueDetails("");
+    setReportDialogOpen(true);
+  };
+
+  const handleReportQuestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!quiz || !current || reportedQuestions.includes(current.id)) return;
+    if (questionIssue === "Other" && questionIssueDetails.trim().length < 10) {
+      notifications.error("Please describe the issue", {
+        description: "Add at least 10 characters so we can understand what needs attention.",
+      });
+      return;
+    }
+    setSendingQuestionReport(true);
     try {
       await createFeedback({
         type: "bug",
-        message: `Question report\nQuiz: ${quiz.title} (${quiz.id})\nQuestion ID: ${current.id}\nQuestion: ${current.text}\n\nPlease review this question for accuracy, clarity, duplication, or outdated content.`,
+        message: [
+          "Question report",
+          `Quiz: ${quiz.title} (${quiz.id})`,
+          `Question ID: ${current.id}`,
+          `Question: ${current.text}`,
+          `Reported issue: ${questionIssue}`,
+          questionIssueDetails.trim() ? `Learner details: ${questionIssueDetails.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
         contact: account?.email ?? account?.phoneE164 ?? undefined,
       });
       setReportedQuestions((previous) => [...previous, current.id]);
+      setReportDialogOpen(false);
       notifications.success("Thanks for letting us know", {
         description: "We’ll take a closer look at this question.",
       });
@@ -295,6 +343,8 @@ function QuizPage() {
         description:
           failure instanceof Error ? failure.message : "Please try again in a little while.",
       });
+    } finally {
+      setSendingQuestionReport(false);
     }
   };
 
@@ -738,7 +788,7 @@ function QuizPage() {
               onSelect={(optionIndex) =>
                 setAnswers((prev) => ({ ...prev, [current.id]: optionIndex }))
               }
-              onReport={() => void handleReportQuestion()}
+              onReport={openQuestionReport}
               reported={current ? reportedQuestions.includes(current.id) : false}
             />
           )}
@@ -868,6 +918,76 @@ function QuizPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={reportDialogOpen} onOpenChange={setReportDialogOpen}>
+        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Report a question</DialogTitle>
+            <DialogDescription>
+              Tell us what is wrong so our team can review this question.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleReportQuestion} className="space-y-4">
+            <div>
+              <label htmlFor="question-issue" className="block text-sm font-medium text-foreground">
+                What is the problem?
+              </label>
+              <select
+                id="question-issue"
+                value={questionIssue}
+                onChange={(event) =>
+                  setQuestionIssue(event.target.value as (typeof questionIssueOptions)[number])
+                }
+                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {questionIssueOptions.map((issue) => (
+                  <option key={issue}>{issue}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="question-issue-details"
+                className="block text-sm font-medium text-foreground"
+              >
+                Add details {questionIssue === "Other" ? "(required)" : "(optional)"}
+              </label>
+              <textarea
+                id="question-issue-details"
+                value={questionIssueDetails}
+                onChange={(event) => setQuestionIssueDetails(event.target.value)}
+                required={questionIssue === "Other"}
+                minLength={questionIssue === "Other" ? 10 : undefined}
+                rows={4}
+                placeholder={
+                  questionIssue === "Other"
+                    ? "Describe the problem with this question..."
+                    : "Share any details that will help us review it..."
+                }
+                className="mt-2 w-full resize-y rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setReportDialogOpen(false)}
+                disabled={sendingQuestionReport}
+                className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={sendingQuestionReport}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+              >
+                {sendingQuestionReport && <Loader2 className="h-4 w-4 animate-spin" />}
+                {sendingQuestionReport ? "Sending..." : "Send report"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
