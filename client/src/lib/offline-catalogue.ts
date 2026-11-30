@@ -1,6 +1,6 @@
 import type { Level } from "@/types/quiz";
 
-// Generated from https://api.quitech.online/levels; keep this snapshot bundled for offline startup.
+// Generated from local question banks; keep this snapshot bundled for offline startup.
 export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
   levels: [
     {

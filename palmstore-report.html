@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f4">
+  <title>AppTest 报告</title>
+  <script src="https://unpkg.com/vue@3.5.32/dist/vue.global.prod.js"></script>
+  <style>
+    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;color:#1c2a27;background:#f4f6f4;--ink:#1c2a27;--muted:#76837e;--line:#e4e9e5;--green:#197a5a;--green-bg:#e7f4ec;--red:#b94a45;--red-bg:#fff0ee;--amber:#926b24;--amber-bg:#fff5de}
+    *{box-sizing:border-box}body{margin:0;min-width:320px;background:#f4f6f4;font-size:14px;line-height:1.55}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+    .page{width:min(1180px,calc(100% - 48px));margin:auto;padding-bottom:42px}.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e6e2;gap:18px}.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:12px;font-weight:700;letter-spacing:1px}.brand-mark{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#dcefe4;color:var(--green);font-size:16px}.brand small{display:block;color:#89958e;font-size:9px;letter-spacing:1.5px}.actions{display:flex;gap:7px}.button{border:1px solid #d9e1dc;background:#fff;color:var(--ink);border-radius:8px;padding:8px 12px;font-size:11px;font-weight:600}.button:hover:not(:disabled){border-color:#afc9b9;background:#f6fbf7}.button.dark{background:#243c33;border-color:#243c33;color:white}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:32px 0 23px}.eyebrow{color:var(--green);font-size:10px;font-weight:700;letter-spacing:1.7px}.hero h1{font-size:28px;line-height:1.25;letter-spacing:-.5px;margin:6px 0}.hero p{margin:0;color:var(--muted);font-size:13px}.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;color:var(--muted);font-size:11px}.meta code{color:#41534b}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:21px 23px;box-shadow:0 2px 6px #223b2b05}.summary-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:13px;margin-bottom:13px}.label{color:var(--muted);font-size:11px;font-weight:600}.verdict{font-size:22px;font-weight:700;margin:14px 0 7px}.summary{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.summary-foot{border-top:1px solid #edf0ed;margin-top:17px;padding-top:9px;color:#89958e;font-size:10px}.badge{display:inline-block;border-radius:5px;padding:3px 8px;font-size:10px;font-weight:700;white-space:nowrap}.pass{color:#197052;background:var(--green-bg)}.fail,.error{color:#a7423d;background:var(--red-bg)}.pending{color:var(--amber);background:var(--amber-bg)}.unknown{color:#68756e;background:#eff2ef}.stats{height:100%;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:9px}.stat{border-left:1px solid var(--line);padding-left:12px;min-width:0}.stat strong{display:block;font-size:24px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat span{font-size:10px;color:var(--muted)}
+    .notice,.state{display:flex;align-items:flex-start;gap:12px;border-radius:9px;padding:14px 16px;margin-bottom:13px;background:#fff9e9;border:1px solid #eee1bc}.notice-dot{width:8px;height:8px;flex:none;margin-top:6px;border-radius:50%;background:#c49331}.notice p,.state p{margin:3px 0 0;color:#776d54;font-size:12px}.state{align-items:center;background:#fff;border-color:var(--line);min-height:85px}.state.error{align-items:flex-start;background:#fffafa;border-color:#f0d2cf}.state.error p{color:#825c58}.state-icon{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--red-bg);color:var(--red);font-weight:700}.spinner{width:22px;height:22px;border:2px solid #dce8df;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .section{margin-bottom:13px}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}.section-head h2{margin:3px 0 0;font-size:17px}.muted{color:var(--muted);font-size:11px}.rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rule-box{padding:11px 13px;background:#f8faf8;border-radius:8px}.rule-box span{color:var(--muted);font-size:10px}.rule-box p{margin:5px 0 0;overflow-wrap:anywhere}.filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:13px}.filters label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}.filters select,.filters input{height:34px;padding:0 9px;border:1px solid #dfe5e0;border-radius:7px;background:white;color:var(--ink);font-size:11px}.filters input{min-width:250px}.search{flex:1}.table-wrap{width:100%;overflow:auto;border:1px solid #e9ede9;border-radius:8px}table{width:100%;min-width:720px;border-collapse:collapse;text-align:left}th{padding:10px 11px;background:#f7f9f7;color:#748078;font-size:10px;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line)}td{padding:11px;vertical-align:top;border-bottom:1px solid #edf0ed;font-size:11px;overflow-wrap:anywhere}tr:last-child td{border-bottom:0}.sub{display:block;margin-top:3px;color:#89938d;font-size:10px}.devices th:not(:first-child),.devices td:not(:first-child){text-align:center}.devices th:first-child,.devices td:first-child{min-width:190px}.details{margin-top:8px;max-width:250px}.details summary,td details summary{cursor:pointer;color:var(--green);font-size:10px;font-weight:600}.details pre,td details pre,.raw pre{max-height:300px;overflow:auto;padding:10px;background:#f7f9f7;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}.stages{display:grid;gap:5px;margin-top:7px}.stage{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px}.empty{text-align:center;padding:35px 12px;color:var(--muted);font-size:12px}.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px;color:var(--muted);font-size:10px}.pager-controls{display:flex;align-items:center;gap:9px}.pager .button{padding:6px 9px;font-size:10px}.raw{padding:15px 19px}.raw summary{cursor:pointer;font-size:12px;font-weight:600}.raw pre{margin:12px 0 0;max-height:520px}footer{padding:12px 0;color:#89958e;text-align:center;font-size:10px}
+    @media(max-width:720px){.page{width:calc(100% - 28px)}.topbar{height:64px}.button{padding:7px 9px;font-size:10px}.hero{align-items:flex-start;flex-direction:column;padding:25px 0 19px}.hero h1{font-size:24px}.summary-grid{grid-template-columns:1fr}.card{padding:16px}.stats{min-height:90px}.section-head{align-items:flex-start;flex-direction:column;gap:4px}.rule-grid{grid-template-columns:1fr}.filters .search{order:-1;flex-basis:100%}.filters input{min-width:0;width:100%}.pager{align-items:flex-start;flex-direction:column}.pager-controls{width:100%;justify-content:space-between}}
+    @media(max-width:420px){.brand{font-size:10px}.brand-mark{width:28px;height:28px}.actions .button:nth-child(2){display:none}.meta{gap:7px 12px}.stats{grid-template-columns:repeat(2,1fr);row-gap:14px}.stat{padding-left:9px}.stat strong{font-size:21px}.stats{min-height:145px}}
+    @media print{body{background:#fff}.page{width:100%;padding:0}.actions,.filters,.pager,.original{display:none!important}.hero{padding-top:16px}.card{box-shadow:none;border-color:#ccc;break-inside:avoid}.summary-grid{grid-template-columns:1.2fr 1fr}.table-wrap{overflow:visible}table{min-width:0}.raw details:not([open]){display:none}footer{text-align:left}}
+    .compat-page{--accent:#1761e8;--line:#e1e7f2;width:min(1560px,calc(100% - 48px));color:#17233a}.compat-page .card h2{font-size:17px;margin:0 0 12px}.compat-page .eyebrow,.compat-page a,.link-button{color:var(--accent)}body:has(.compat-page){background:#f2f6fd}
+    .compat-overview{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.7fr) minmax(160px,1fr);gap:13px;margin-bottom:13px}.compat-app{background:linear-gradient(135deg,#16a994,#107d77);color:#fff;overflow-wrap:anywhere}.compat-page .compat-app a{color:#fff;text-decoration:underline}.compat-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;color:#58677c;font-size:12px;overflow-wrap:anywhere}.compat-meta b{color:#17233a;font-weight:600}.compat-stats{height:auto;margin-top:18px}.compat-verdict{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}.compat-verdict strong{font-size:28px}
+    .apk-downloads{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.compat-page .compat-app .apk-download-link{display:inline-flex;align-items:center;padding:6px 11px;border:1px solid #ffffff80;border-radius:999px;background:#fff;color:#0f766e;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 4px 12px #073d3852;transition:transform .15s ease,background .15s ease}.compat-page .compat-app .apk-download-link:hover{background:#ecfdf5;color:#075e54;text-decoration:none;transform:translateY(-1px)}
+    .compat-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.compat-charts h3{font-size:13px;margin:0 0 12px}.chart-body{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.donut{position:relative;width:110px;aspect-ratio:1;border-radius:50%}.donut::after{content:"";position:absolute;inset:24%;background:white;border-radius:50%}.chart-body ul{list-style:none;padding:0;margin:0;font-size:12px}.chart-body i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+    .compat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px;border-bottom:1px solid var(--line)}.compat-tabs button,.link-button{border:0;background:none}.compat-tabs button{padding:10px 12px;color:#58677c;border-bottom:2px solid transparent}.compat-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}.link-button{padding:4px 6px}.link-button:hover:not(:disabled){text-decoration:underline}.compat-page th,.compat-page td{font-size:12px}.compat-page th{background:#f6f8fc;color:#35435a}.device-dialog{width:min(660px,calc(100% - 28px));max-height:85vh;overflow:auto}.device-dialog::backdrop{background:#17233a66}.device-dialog pre{max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+    @media(max-width:850px){.compat-overview{grid-template-columns:1fr 2fr}.compat-verdict{grid-column:1/-1}.compat-charts{grid-template-columns:1fr 1fr}}
+    @media(max-width:540px){.compat-page{width:calc(100% - 24px)}.compat-overview,.compat-charts{grid-template-columns:1fr}.compat-stats{min-height:0}.compat-tabs{gap:0}.compat-tabs button{padding:8px}}
+    .memory-chart{margin:16px 0}.memory-chart figcaption{font-weight:600}.memory-chart svg{display:block;width:100%;height:auto;color:var(--accent)}.memory-chart text{font-size:15px;fill:#58677c}.memory-chart line{stroke:#dce4f2;vector-effect:non-scaling-stroke}
+    .page:has(.security-overview){width:min(1580px,calc(100% - 48px));color:#243048;font-size:16px;--security-blue:#0052e6}
+    .page:has(.security-overview) .card{border-color:#e9edf4}
+    .security-overview{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.5fr);gap:16px}
+    .security-app,.security-info{overflow:hidden}
+    .security-app-banner{padding:25px 16px;background:#245cdc;color:white;text-align:center;overflow-wrap:anywhere}
+    .security-app-banner[data-state=fail]{background:#f52d2d}.security-app-banner[data-state=pass]{background:#087c62}
+    .security-app-banner[data-state=warning]{background:#94620c}
+    .security-app-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;border-radius:15px;background:#ffffff25;font-weight:800}
+    .security-info h2,.security-section h2{font-size:21px;margin:0;padding:17px 20px}
+    .security-info h2{border-bottom:1px solid #edf0f5}
+    .security-info-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,26%)}
+    .security-fields{display:grid;gap:9px;margin:0;padding:16px 20px;min-width:0}
+    .security-fields div{display:grid;grid-template-columns:94px minmax(0,1fr);gap:10px}
+    .security-fields dt{color:#647186}.security-fields dd{margin:0;overflow-wrap:anywhere}
+    .security-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .security-feature-grid div{display:block}.security-feature-grid dd{margin-top:4px}
+    .security-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:14px;text-align:center;border-left:1px solid #edf0f5}
+    .security-score strong{font-size:clamp(34px,5vw,56px);line-height:1}
+    .security-score[data-state=fail]{color:#d6112a}.security-score[data-state=pass]{color:#087c62}.security-score[data-state=warning]{color:#94620c}
+    .security-score small{color:#536078;font-size:14px}
+    .security-ring{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;margin-top:6px;color:#243048}
+    .security-ring span{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:white;font-size:14px}
+    .security-tabs{display:flex;gap:8px;flex-wrap:wrap;background:#edf0f8;padding:6px 12px;margin:18px 0 12px;border-radius:8px}
+    .security-tabs button{padding:12px 14px;font-size:17px;color:inherit;background:none;border:0;border-bottom:3px solid transparent}
+    .security-tabs button[aria-pressed=true]{color:var(--security-blue);border-bottom-color:var(--security-blue);font-weight:700}
+    .security-tabs button:last-child{margin-left:auto}
+    .security-tabs button{flex-shrink:0}
+    @media(max-width:700px){.security-tabs{flex-wrap:nowrap;overflow-x:auto}}
+    .security-failure-link{border:0;background:transparent;color:var(--security-blue);text-align:left;padding:0;overflow-wrap:anywhere}
+    .security-failure-link:hover{text-decoration:underline}
+    .security-score .security-failure-link{text-align:center}
+    .security-section{margin-bottom:12px;padding-bottom:12px}
+    .security-section .table-wrap{margin:0 12px}
+    .security-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 2px}
+    .security-table th,.security-table td{padding:12px;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+    .security-table th:first-child{width:29%}.security-table th:last-child{width:17%}
+    .security-table tr[data-state=pass] td{background:#edf9f3}
+    .security-table tr[data-state=finding] td{background:#fff8e8}
+    .security-table tr[data-state=fail] td{background:#fff0ef}
+    .security-table tr[data-state=unknown] td{background:#f6f7fa}
+    .security-local-evidence{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 20px 12px}
+    .security-local-evidence p{margin:0;color:#647186}
+    .security-content>summary{font-size:16px;color:var(--security-blue)}
+    .security-content[open]>summary{margin-bottom:8px}
+    .security-remediation{border-top:1px solid #e2e8f0;margin-top:10px;padding-top:8px}
+    .security-remediation p{margin:4px 0 0}
+    .security-evidence pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .security-online-link{color:var(--security-blue);white-space:nowrap}
+    .security-table td .security-execution summary{font-size:16px;color:var(--security-blue)}
+    .security-execution .security-fields{padding:8px 0 0}
+    .security-examples{margin:4px 0 0;padding-left:20px;overflow-wrap:anywhere}
+    .security-status{font-size:15px}
+    @media(max-width:700px){.page:has(.security-overview){width:calc(100% - 24px)}.security-overview{grid-template-columns:1fr}.security-info-body{grid-template-columns:1fr}.security-score{border-left:0;border-top:1px solid #edf0f5}.security-table th:last-child{width:25%}}
+    body:has(.security-hero){background:#f0f4fc}
+    .hero.security-hero{margin:18px 0 16px;padding:22px 26px;border-radius:12px;
+      background:#14284f;color:#fff;border-left:5px solid #6197ff}
+    .security-hero .eyebrow{display:flex;align-items:center;gap:8px;color:#c5d9ff}
+    .security-hero .eyebrow svg{width:20px;height:20px;flex:none}
+    .security-hero h1{color:#fff}
+    .security-hero p,.security-hero .meta,.security-hero .meta code{color:#dce8ff}
+    @media(max-width:540px){.hero.security-hero{padding:16px;margin-top:12px}}
+    @media print{.hero.security-hero{background:white;color:#14284f;border:1px solid #ccd6e9}
+      .security-hero .eyebrow,.security-hero h1,.security-hero p,.security-hero .meta,.security-hero .meta code{color:#14284f}}
+  </style>
+</head>
+<body>
+<div id="app" class="page" :class="{'compat-page': data && !security}">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AppTest 首页"><span class="brand-mark">A</span><span>APPTEST<small>QUALITY REPORT</small></span></a>
+    <div v-if="data" class="actions">
+      <button class="button" :disabled="loading" @click="load">{{ loading ? '刷新中…' : '刷新报告' }}</button>
+      <button class="button" @click="download">{{ security ? '下载摘要 JSON' : '下载页面 JSON' }}</button>
+      <button class="button dark" @click="print">打印报告</button>
+    </div>
+  </header>
+
+  <section class="hero" :class="{'security-hero': security}">
+    <div>
+      <div class="eyebrow">
+        <svg v-if="security" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 20 6v5c0 4.8-3.2 8.4-8 10-4.8-1.6-8-5.2-8-10V6l8-3Z"/>
+          <path d="m8.5 12 2.3 2.3 4.7-4.7"/>
+        </svg>
+        {{ security ? 'APPTEST / SECURITY SCAN' : 'APPTEST / MACHINE REVIEW' }}
+      </div>
+      <h1>{{ data ? title : '机审报告' }}</h1>
+      <p v-if="!security">查看已保存的检测结论与报告明细</p>
+      <div v-if="data" class="meta">
+        <span>任务 <code>{{ data.taskId }}</code></span>
+        <span>{{ security ? '安全性检测' : '兼容性检测' }}</span>
+        <span>阶段：{{ taskStepLabel(data.taskStep) }}</span>
+        <span v-if="data.updatedAt">更新：{{ data.updatedAt }}</span>
+      </div>
+      <div v-else-if="taskId" class="meta"><span>任务 <code>{{ taskId }}</code></span></div>
+    </div>
+    <a v-if="!security && safeUrl(data && data.reportUrl)" class="original" :href="proxyUrl(data.reportUrl)" target="_blank" rel="noopener noreferrer">打开原始报告 ↗</a>
+  </section>
+
+  <div v-if="loading && !data" class="state" role="status"><span class="spinner"></span><div><strong>正在读取报告</strong><p>正在加载任务 {{ taskId }}</p></div></div>
+  <div v-else-if="error" class="state error" role="alert"><span class="state-icon">!</span><div><strong>无法显示报告</strong><p>{{ error }}</p><button v-if="canLoadReport" class="button" style="margin-top:10px" @click="load">重试</button></div></div>
+
+  <template v-if="data">
+    <div v-if="data.reportStatus !== 'ready'" class="notice" role="status"><span class="notice-dot"></span><div><strong>{{ statusLabel(data.reportStatus) }}</strong><p>{{ data.reportStatus === 'pending' ? '报告仍在处理中' + (data.pollAfterSeconds ? `，建议 ${data.pollAfterSeconds} 秒后刷新。` : '。') : '该任务当前没有可展示的结构化报告。' }}</p></div></div>
+
+    <template v-if="!security">
+      <section class="compat-overview">
+        <article class="card compat-app">
+          <h2>{{ app.appName || app.packageName || '兼容性测试' }}</h2>
+          <p v-if="app.appName">{{ app.packageName }}</p>
+          <p>版本 {{ display(app.appVersion) }}</p>
+          <div v-if="apkDownloadUrls.length" class="apk-downloads" aria-label="APK 下载">
+            <a v-for="(url,index) in apkDownloadUrls" :key="`${index}-${url}`" class="apk-download-link" :href="url" target="_blank" rel="noopener noreferrer">{{ apkDownloadUrls.length > 1 ? `APK 下载 ${index + 1}` : 'APK 下载' }} ↗</a>
+          </div>
+        </article>
+        <article class="card">
+          <h2>报告信息</h2>
+          <div class="compat-meta">
+            <span>测试状态 <b>{{ taskStepLabel(data.taskStep) }}</b></span>
+            <span>更新时间 <b>{{ display(data.updatedAt) }}</b></span>
+            <span>规则 <b>{{ display(result.ruleSnapshot?.ruleId) }}</b></span>
+            <span>算法版本 <b>{{ display(result.algorithmVersion) }}</b></span>
+          </div>
+          <div class="stats compat-stats">
+            <div class="stat"><strong>{{ totals.total }}</strong><span>测试设备</span></div>
+            <div class="stat"><strong>{{ totals.pass }}</strong><span>通过</span></div>
+            <div class="stat"><strong>{{ totals.fail }}</strong><span>未通过</span></div>
+            <div class="stat"><strong>{{ totals.error }}</strong><span>执行异常</span></div>
+          </div>
+        </article>
+        <article class="card compat-verdict">
+          <span class="badge" :class="tone(data.reportResult)">{{ statusLabel(data.reportResult) }}</span>
+          <strong>{{ passRate }}</strong><span class="muted">设备通过率</span>
+          <button v-if="totals.fail || totals.error" class="link-button" @click="selectTab('issues', true)">{{ totals.fail + totals.error }} 台设备未通过或异常 · 查看详情</button>
+          <span v-if="result.ruleIssues?.length" class="muted">{{ result.ruleIssues.length }} 项规则未判定，详见测试结果说明</span>
+        </article>
+      </section>
+
+      <section class="card section">
+        <h2>设备分布</h2>
+        <div class="compat-charts">
+          <article v-for="chart in charts" :key="chart.title">
+            <h3>{{ chart.title }}</h3>
+            <div v-if="chart.items.length" class="chart-body">
+              <div class="donut" aria-hidden="true" :style="{background:chart.gradient}"></div>
+              <ul><li v-for="item in chart.items" :key="item.label"><i :style="{background:item.color}"></i>{{ item.label }} · {{ item.count }} 台</li></ul>
+            </div>
+            <div v-else class="empty">暂无数据</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="compat-details" class="section">
+        <nav class="compat-tabs" aria-label="兼容性报告明细">
+          <button v-for="item in tabs" :key="item.id" type="button" :aria-pressed="tab === item.id" @click="selectTab(item.id)">{{ item.label }}</button>
+        </nav>
+        <div class="card">
+          <template v-if="tab === 'checks'">
+            <div v-if="result.checks?.length" class="table-wrap">
+              <table><thead><tr><th>类型</th><th>限制值</th><th>当前值</th><th>结果</th><th>说明</th></tr></thead>
+                <tbody><tr v-for="check in result.checks" :key="check.field || check.item">
+                  <td>{{ checkNames[check.field] || check.field || check.item }}</td>
+                  <td>{{ check.operator === 'covers' || check.threshold == null ? '' : check.operator }} {{ check.code ? JSON.stringify(check.threshold) : display(check.threshold, check.unit) }}</td><td>{{ display(check.actual, check.unit) }}</td>
+                  <td><span class="badge" :class="check.enabled === false ? 'unknown' : tone(check.result)">{{ check.enabled === false ? '未启用' : statusLabel(check.result) }}</span></td>
+                  <td>{{ check.reason || '—' }}</td>
+                </tr></tbody>
+              </table>
+            </div>
+            <div v-else class="empty">报告未提供规则明细。</div>
+            <div v-if="result.failedRules?.length || (result.missingRules || result.notEvaluatedRules)?.length" class="compat-meta">
+              <span>失败项 {{ listText(result.failedRules) }}</span><span>未完整检测项 {{ listText(result.missingRules || result.notEvaluatedRules) }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="filters">
+              <label>状态<select v-model="filter"><option value="all">全部状态</option><option value="attention">未通过或异常</option><option value="pass">通过</option><option value="fail">未通过</option><option value="error">执行异常</option><option value="unknown">其他 / 未知</option></select></label>
+              <label class="search">搜索<input v-model="query" type="search" placeholder="品牌、型号、系统或设备 ID"></label>
+              <label>每页<select v-model.number="size"><option :value="10">10 条</option><option :value="20">20 条</option><option :value="50">50 条</option><option :value="100">100 条</option></select></label>
+            </div>
+            <div v-if="visibleRows.length" class="table-wrap">
+              <table><thead><tr><th v-for="column in columns[tab]" :key="column.key">{{ column.label }}</th></tr></thead>
+                <tbody><tr v-for="(row,index) in visibleRows" :key="row.subTaskId || row.slotId || index">
+                  <td v-for="column in columns[tab]" :key="column.key">
+                    <template v-if="column.key === 'actions'">
+                      <button v-if="reportFor(row) || safeUrl(row.reportUrl)" class="link-button" @click="showDevice(row)">查看详情</button><span v-else class="muted">暂无详情</span>
+                    </template>
+                    <template v-else-if="column.key === 'evidence'">
+                      <button class="link-button" :disabled="!reportFor(row)" @click="showDevice(row,'screenshots')">截图</button>
+                      <a v-if="logDownloadUrl(row)" class="link-button" :href="logDownloadUrl(row)" target="_blank" rel="noopener noreferrer">日志 ZIP ↓</a>
+                      <span v-else class="muted">暂无日志 ZIP</span>
+                      <button class="link-button" :disabled="!reportFor(row)" @click="showDevice(row,'memory')">性能</button>
+                    </template>
+                    <span v-else-if="column.badge" class="badge" :class="tone(cell(row,column))">{{ statusLabel(cell(row,column)) }}</span>
+                    <template v-else>{{ cell(row,column) }}</template>
+                  </td>
+                </tr></tbody>
+              </table>
+            </div>
+            <div v-else class="empty">{{ rows.length ? '没有符合当前筛选条件的记录。' : '主报告没有返回设备明细。' }}</div>
+            <div class="pager"><span>{{ rangeText }}</span><div class="pager-controls"><button class="button" :disabled="page<=1" @click="page--">上一页</button><span>第 {{ page }} / {{ pageCount }} 页</span><button class="button" :disabled="page>=pageCount" @click="page++">下一页</button></div></div>
+          </template>
+        </div>
+      </section>
+
+      <dialog ref="deviceDialog" class="device-dialog card" aria-labelledby="device-title">
+        <template v-if="selected">
+          <div class="section-head"><h2 id="device-title">{{ selected.model || '设备详情' }} · {{ evidenceLabel }}</h2><form method="dialog"><button class="button">关闭</button></form></div>
+          <p v-if="selected.subTaskId || selected.slotId" class="mono muted">{{ selected.subTaskId || selected.slotId }}</p>
+          <template v-if="evidence === 'details'">
+            <p v-for="(stage,index) in stages(selected)" :key="index">{{ stage.stage }} <span class="badge" :class="tone(stage.status)">{{ statusLabel(stage.status) }}</span> {{ stage.message }}</p>
+            <p v-if="!stages(selected).length" class="muted">暂无阶段明细</p>
+          </template>
+          <template v-else-if="evidence === 'screenshots'">
+            <ul v-if="screenshots.length"><li v-for="(url,index) in screenshots" :key="index"><a :href="url" target="_blank" rel="noopener noreferrer">查看截图 {{ index + 1 }} ↗</a></li></ul>
+            <p v-else class="muted">暂无截图</p>
+          </template>
+          <template v-else>
+            <div v-if="memorySummary.length || memoryTrends.length">
+              <div v-if="memorySummary.length" class="table-wrap">
+                <table><thead><tr><th>指标 (KB)</th><th>平均值</th><th>峰值</th></tr></thead>
+                  <tbody><tr v-for="metric in memorySummary" :key="metric.key"><td>{{ metric.label }}</td><td>{{ display(metric.average) }}</td><td>{{ display(metric.max) }}</td></tr></tbody>
+                </table>
+              </div>
+              <figure v-for="trend in memoryTrends" :key="trend.key" class="memory-chart">
+                <figcaption>{{ trend.label }} 趋势 (KB)</figcaption>
+                <svg viewBox="0 0 520 188" role="img" :aria-label="trend.label + '随采样序号变化，单位 KB'">
+                  <g v-for="tick in trend.ticks" :key="tick.value">
+                    <line x1="92" x2="504" :y1="tick.y" :y2="tick.y"></line>
+                    <text x="84" :y="tick.y + 5" text-anchor="end">{{ tick.value.toLocaleString('zh-CN') }}</text>
+                  </g>
+                  <path :d="trend.path" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+                  <circle v-for="point in trend.points" :key="point.index" :cx="point.x" :cy="point.y" r="3" fill="white" stroke="currentColor">
+                    <title>第 {{ point.index + 1 }} 次采样 · {{ point.value }} KB</title>
+                  </circle>
+                  <text x="298" y="177" text-anchor="middle">采样序号（1–{{ trend.length }}）</text>
+                </svg>
+              </figure>
+              <h3 v-if="memorySamples.length">采样明细</h3>
+              <div v-if="memorySamples.length" class="table-wrap">
+                <table><thead><tr><th>采样序号</th><th v-for="metric in memoryMetrics" :key="metric.key">{{ metric.label }} (KB)</th></tr></thead>
+                  <tbody><tr v-for="sample in memorySamples" :key="sample.index"><td>{{ sample.index + 1 }}</td><td v-for="metric in memoryMetrics" :key="metric.key">{{ display(sample.metrics[metric.key]) }}</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <p v-else class="muted">暂无有效内存采集数据</p>
+          </template>
+          <div class="compat-meta">
+            <a v-if="safeUrl(selected.reportUrl)" :href="proxyUrl(selected.reportUrl)" target="_blank" rel="noopener noreferrer">设备原始报告 ↗</a>
+            <a v-if="logDownloadUrl(selected)" :href="logDownloadUrl(selected)" target="_blank" rel="noopener noreferrer">下载日志 ZIP ↓</a>
+          </div>
+        </template>
+      </dialog>
+    </template>
+
+    <template v-else>
+      <section class="security-overview">
+        <article class="card security-app">
+          <div class="security-app-banner" :data-state="securityScoreStatus">
+            <span class="security-app-icon" aria-hidden="true">APK</span>
+            <h2>{{ securityPackage || 'Android 应用' }}</h2>
+          </div>
+          <dl class="security-fields">
+            <div><dt>包名</dt><dd>{{ display(securityPackage) }}</dd></div>
+            <div v-if="result.apk?.versionName != null"><dt>版本</dt><dd>{{ display(result.apk.versionName) }}</dd></div>
+            <div v-if="result.apk?.versionCode != null"><dt>版本号</dt><dd>{{ display(result.apk.versionCode) }}</dd></div>
+            <div><dt>大小</dt><dd>{{ securityMeta.size == null ? '—' : (securityMeta.size / 1048576).toFixed(2) + ' MiB' }}</dd></div>
+          </dl>
+        </article>
+        <article class="card security-info">
+          <h2>报告信息</h2>
+          <div class="security-info-body">
+            <dl class="security-fields">
+              <div><dt>分包数量</dt><dd>{{ display(securityMeta.split_count) }}</dd></div>
+              <div><dt>证书 MD5</dt><dd>{{ display(securitySignature.apkCertiMd5) }}</dd></div>
+              <div><dt>公钥 MD5</dt><dd>{{ display(securitySignature.apkPublicMd5) }}</dd></div>
+              <div><dt>报告时间</dt><dd>{{ display(result.created_at) }}</dd></div>
+              <div v-if="result.coverage"><dt>检测覆盖</dt><dd>真实完成 {{ display(result.coverage.real_completed_checks) }} / {{ display(result.coverage.expected_checks) }}，模拟 {{ display(result.coverage.mock_checks) }}</dd></div>
+              <div><dt>执行模式</dt><dd>{{ display(result.mode) }}</dd></div>
+              <div v-if="rows.length"><dt>执行详情</dt><dd>
+                <button type="button" class="security-failure-link" @click="openSecurityTab('other')">查看 {{ rows.length }} 个执行模块 ↗</button>
+              </dd></div>
+              <div><dt>整体评估</dt><dd>{{ result.overall_assessment_complete == null ? '—' : result.overall_assessment_complete ? '完整' : '未完成' }}</dd></div>
+              <div><dt>引擎风险</dt><dd>{{ statusLabel(result.risk) }}</dd></div>
+            </dl>
+            <div class="security-score" :data-state="securityScoreStatus">
+              <strong>{{ result.score ?? '—' }}</strong>
+              <b>{{ securityScoreStatus?.toUpperCase() || '暂无评分结论' }}</b>
+              <button v-if="securityFailures.length" type="button" class="security-failure-link"
+                @click="openSecurityTab('fails')">{{ securityFailures[0].label }}<span v-if="securityFailures.length > 1"> 等 {{ securityFailures.length }} 项</span> ↗</button>
+              <div v-if="securityRing" class="security-ring" :style="{background:securityRing}" aria-hidden="true"><span>扫描明细</span></div>
+              <small v-if="securityRing">{{ securityScanCounts.pass }} 通过 · {{ securityScanCounts.finding }} 有发现 · {{ securityScanCounts.other }} 其他</small>
+              <small v-if="!securityScoreStatus && data.reportResult">执行项结论：{{ statusLabel(data.reportResult) }}</small>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <nav class="security-tabs" aria-label="安全报告分类">
+        <button v-for="item in securityTabs" :key="item.id" type="button"
+          :aria-pressed="securityTab === item.id" @click="securityTab = item.id">{{ item.label }}</button>
+      </nav>
+
+      <section v-if="securityTab === 'features'" class="card security-section">
+        <h2>APK 特征</h2>
+        <dl class="security-fields security-feature-grid">
+          <div><dt>[CPL-07] 代码混淆</dt><dd>{{ securityProguard == null ? '—' : securityProguard ? '已检测到混淆' : '未检测到混淆' }}</dd></div>
+          <div><dt>签名版本</dt><dd>{{ securitySignerVersions?.length ? securitySignerVersions.join('、') : '—' }}</dd></div>
+          <div><dt>Drozer 测试设备状态</dt><dd>{{ securityChecks.DROZER ? statusLabel(securityChecks.DROZER.status) : '未测试' }}</dd></div>
+          <div><dt>[CPL-01] targetSdkVersion</dt><dd>{{ display(securityMeta.target_sdk) }}</dd></div>
+          <div><dt>支持最小 SDKVersion</dt><dd>{{ display(securityMeta.min_sdk) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="card security-section">
+        <h2 ref="securityDetailHeading" tabindex="-1">{{ securityTabs.find(item => item.id === securityTab).heading }}</h2>
+        <div class="security-local-evidence">
+          <input ref="securityEvidenceInput" type="file" accept=".json,application/json" hidden @change="loadSecurityEvidence">
+          <button type="button" class="button" :disabled="securityEvidenceLoading" @click="securityEvidenceInput.click()">打开原始报告 JSON</button>
+          <button v-if="securityEvidence.size" type="button" class="button" @click="clearSecurityEvidence">关闭检测证据</button>
+          <p role="status">{{ securityEvidenceMessage || '可打开同一任务的原始 JSON 查看检测证据。文件仅在本机浏览器读取。' }}</p>
+        </div>
+        <div v-if="securityDetailRows.length" class="table-wrap">
+          <table class="security-table">
+            <thead><tr><th scope="col">测试项</th><th scope="col">测试内容</th><th scope="col">测试结果</th></tr></thead>
+            <tbody>
+              <tr v-for="(row,index) in securityDetailRows" :key="securityTab + index" :data-state="row.state">
+                <td>
+                  {{ row.label }}
+                  <a v-if="row.onlineUrl" class="security-online-link" :href="row.onlineUrl"
+                    target="_blank" rel="noopener noreferrer">查看在线报告</a>
+                </td>
+                <td>
+                  <component :is="longSecurityContent(row) ? 'details' : 'div'" class="security-content">
+                    <summary v-if="longSecurityContent(row)">展开完整测试内容</summary>
+                    <span v-if="row.message">{{ row.message }}</span>
+                    <ul v-if="row.findings?.length" class="security-examples">
+                      <li v-for="(finding,index) in row.findings" :key="index">
+                        <span v-if="finding.path">{{ finding.path }}</span>
+                        <span v-if="finding.identifier">{{ finding.path ? ' · ' : '' }}{{ finding.identifier }}</span>
+                        <code v-if="finding.api">{{ finding.path ? ' · ' : '' }}{{ finding.api }}({{ finding.algorithm || '' }})</code>
+                      </li>
+                    </ul>
+                    <ul v-if="row.examples?.length" class="security-examples">
+                      <li v-for="path in row.examples" :key="path">{{ path }}</li>
+                    </ul>
+                    <button v-if="securityTab === 'fails' && row.sourceTab" type="button" class="security-failure-link"
+                      @click="openSecurityTab(row.sourceTab)">查看{{ securityTabs.find(item => item.id === row.sourceTab).label }} ↗</button>
+                    <ol v-if="row.components?.length" class="security-examples">
+                      <li v-for="(component,index) in row.components" :key="index">
+                        <strong v-if="component.component_name">{{ component.component_name }} · </strong>{{ componentPermissionText(component,row.provider) }}
+                      </li>
+                    </ol>
+                    <span v-if="row.components?.length && row.componentCount > row.components.length">已列出前 {{ row.components?.length }} 项，共 {{ row.componentCount }} 项</span>
+                    <details v-if="row.evidence != null" class="security-execution security-evidence">
+                      <summary>查看检测证据</summary>
+                      <pre>{{ JSON.stringify(row.evidence,null,2) }}</pre>
+                    </details>
+                    <details v-if="row.execution" class="security-execution">
+                      <summary>查看执行详情</summary>
+                      <dl class="security-fields">
+                        <div><dt>执行状态</dt><dd>{{ statusLabel(row.execution.status) }}</dd></div>
+                        <div><dt>执行序号</dt><dd>{{ display(row.execution.execution_no) }}</dd></div>
+                        <div><dt>重试次数</dt><dd>{{ display(row.execution.retry_count) }}</dd></div>
+                        <div><dt>执行模式</dt><dd>{{ display(row.execution.result?.mode) }}</dd></div>
+                        <div><dt>风险结论</dt><dd>{{ statusLabel(row.execution.result?.risk) }}</dd></div>
+                        <div v-if="row.execution.action_type === 'BASE' && securityRing"><dt>规则明细</dt>
+                          <dd>{{ securityScanCounts.pass }} 通过 · {{ securityScanCounts.finding }} 有发现 · {{ securityScanCounts.other }} 其他</dd>
+                        </div>
+                        <div v-if="row.execution.result?.details?.finding_count != null"><dt>发现数量</dt>
+                          <dd>{{ row.execution.result.details.finding_count }}</dd>
+                        </div>
+                      </dl>
+                    </details>
+                    <div v-if="row.remediation" class="security-remediation">
+                      <strong>修复建议</strong>
+                      <p>{{ row.remediation }}</p>
+                    </div>
+                  </component>
+                </td>
+                <td><strong class="security-status">{{ row.status }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty">{{ securityTab === 'fails' && Array.isArray(result.score_fail_rules) ? '没有记录失败规则' : '报告未提供此类检测明细' }}</div>
+      </section>
+
+    </template>
+
+    <section v-if="!security" class="card raw"><details @toggle="rawOpen = $event.target.open"><summary>查看页面摘要数据（完整报告请使用上方原始报告链接）</summary><pre v-if="rawOpen">{{ JSON.stringify(payload,null,2) }}</pre></details></section>
+    <footer>AppTest · 本页展示读取时保存的主报告快照。刷新报告会重新读取已保存数据。</footer>
+  </template>
+</div>
+
+<script>
+const { createApp, computed, onMounted, ref, watch } = Vue
+createApp({
+  setup() {
+    const pathParts = location.pathname.split('/').filter(Boolean)
+    const taskIdPattern = /^[0-9a-fA-F]{24}$/
+    const parentSegment = pathParts.at(-2) || ''
+    const pathTaskId = pathParts.at(-1) === 'report.html' && taskIdPattern.test(parentSegment) ? parentSegment : ''
+    const legacyTaskId = new URLSearchParams(location.search).get('taskId')?.trim() || ''
+    const taskId = legacyTaskId || pathTaskId
+    const canLoadReport = taskIdPattern.test(taskId) && location.protocol !== 'file:'
+    const payload = ref(null), loading = ref(false), error = ref('')
+    const query = ref(''), filter = ref('all'), page = ref(1), size = ref(10)
+    const data = computed(() => payload.value?.data || null)
+    const result = computed(() => data.value?.result || {})
+    const security = computed(() => data.value?.testType === 'safty')
+    const title = computed(() => security.value ? '安全性机审报告' : '兼容性机审报告')
+    const summary = computed(() => {
+      const value = result.value.summary
+      if (typeof value === 'string') return value
+      if (value && typeof value === 'object' && Number.isFinite(value.total))
+        return `设备共 ${value.total} 台，通过 ${value.pass ?? 0} 台，失败 ${value.fail ?? 0} 台，执行异常 ${value.error ?? 0} 台。`
+      return '报告未提供文字摘要。'
+    })
+    const rows = computed(() => {
+      if (security.value) return Array.isArray(result.value.checks) ? result.value.checks : []
+      const value = result.value.devices
+      const embedded = new Map((result.value.subTaskReports || []).map(child => [child.subTaskId,child]))
+      const queried = new Map((data.value?.subTaskReports || []).map(child => [child.subTaskId,child]))
+      const devices = Array.isArray(value) && value.length ? value
+        : [...new Set([...embedded.keys(),...queried.keys()])].map(subTaskId => ({subTaskId}))
+      return devices.map(device => {
+        const id = device.subTaskId || device.slotId
+        const saved = embedded.get(id) || {}
+        const live = queried.get(id) || {}
+        const report = reportFor(device) || {}
+        const info = report.deviceInfo || report.device || {}
+        const requirement = report.requirement || {}
+        const detection = report.detection || {}
+        const evaluation = saved.evaluation || {}
+        return {
+          ...device,
+          slotId: device.slotId || id,
+          status: saved.result || device.status || live.reportResult,
+          execution: saved.ignored ? '已忽略' : taskStepLabel(live.taskStep),
+          brand: info.brand || device.brand,
+          model: info.model || device.model || report.model || report.deviceModel,
+          androidVersion: info.androidVersion || device.androidVersion || detection.androidVersion || requirement.androidVersion,
+          plannedVersion: requirement.androidVersion,
+          cpuAbi: info.cpuAbi || device.cpuAbi || requirement.cpuAbi || detection.cpuAbi,
+          screenSize: info.screenSize?.replace(/^Physical size:\s*/,'') || device.screenSize,
+          totalMemory: info.totalMemory?.replace(/^MemTotal:\s*/,'') || device.totalMemory,
+          installPassed: evaluation.installPassed ?? device.installPassed ?? detection.installStatus ?? report.installPassed,
+          startAppPassed: evaluation.startAppPassed ?? device.startAppPassed ?? detection.launchStatus ?? report.startAppPassed,
+          monkeyPassed: evaluation.monkeyPassed ?? device.monkeyPassed ?? detection.monkeyStatus ?? report.monkeyPassed,
+          uninstallPassed: evaluation.uninstallPassed ?? device.uninstallPassed ?? report.uninstallPassed,
+          isCompatible: evaluation.isCompatible ?? device.isCompatible ?? report.isCompatible,
+          screenPassed: screenResult(report),
+          anrCount: detection.monkeyAnrCount ?? device.anrCount ?? report.anrCount,
+          crashCount: detection.monkeyCrashCount ?? device.crashCount ?? report.crashCount,
+          playProtectBlockedCount: detection.playProtectBlockedCount,
+          zipUrl: safeUrl(report.zipUrl),
+          peakPss: report.meminfoCurve?.total_pss?.max,
+          averagePss: report.meminfoCurve?.total_pss?.average,
+          reportUrl: live.reportUrl || saved.reportUrl || device.reportUrl
+        }
+      })
+    })
+    function screenResult(report) {
+      const frames = report.blackOrWhite
+      if (Array.isArray(frames) && frames.length) {
+        const evaluated = frames.filter(frame => typeof frame?.black === 'boolean' || typeof frame?.white === 'boolean')
+        return evaluated.length ? !evaluated.some(frame => frame.black === true || frame.white === true) : null
+      }
+      if (frames && [frames.b,frames.w].some(Number.isFinite)) return !(frames.b >= 100 || frames.w >= 100)
+      return null
+    }
+    const reportIndex = computed(() => {
+      const reports = new Map()
+      for (const child of result.value.subTaskReports || []) {
+        if (child.report) reports.set(child.subTaskId,child.report)
+      }
+      for (const child of data.value?.subTaskReports || []) {
+        if (child.result && typeof child.result === 'object') reports.set(child.subTaskId,child.result)
+      }
+      return reports
+    })
+    function reportFor(row) { return row ? reportIndex.value.get(row.subTaskId || row.slotId) : null }
+    function logDownloadUrl(row) {
+      const id = row?.subTaskId || row?.slotId
+      if (!taskIdPattern.test(id || '')) return null
+      return proxyUrl(reportFor(row)?.zipUrl)
+    }
+    const filteredRows = computed(() => rows.value.filter(row => {
+      const state = classify(row.status)
+      const matchesState = filter.value === 'all' || filter.value === state || (filter.value === 'attention' && ['fail','error'].includes(state))
+      const searchText = [row.brand,row.model,row.androidVersion,row.slotId,row.subTaskId,row.cpuAbi].join(' ')
+      const matchesText = searchText.toLowerCase().includes(query.value.trim().toLowerCase())
+      return matchesState && matchesText
+    }))
+    const pageCount = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / size.value)))
+    const visibleRows = computed(() => filteredRows.value.slice((page.value - 1) * size.value, page.value * size.value))
+    const rangeText = computed(() => filteredRows.value.length ? `第 ${(page.value-1)*size.value+1}–${Math.min(page.value*size.value,filteredRows.value.length)} 条，共 ${filteredRows.value.length} 条` : '共 0 条')
+    const totals = computed(() => {
+      const saved = result.value.deviceCounts || result.value.summary || {}
+      const counts = {total: rows.value.length, pass: 0, fail: 0, error: 0, unknown: 0}
+      for (const row of rows.value) counts[classify(row.status)]++
+      for (const key of ['total','pass','fail','error']) {
+        if (Number.isFinite(saved[key])) counts[key] = saved[key]
+      }
+      counts.unknown = Math.max(0, counts.total - counts.pass - counts.fail - counts.error)
+      return counts
+    })
+    const passRate = computed(() => totals.value.total ? `${Math.round(100 * totals.value.pass / totals.value.total)}%` : '—')
+    const app = computed(() => result.value.app || [...reportIndex.value.values()].find(report => report.packageName) || {})
+    const apkDownloadUrls = computed(() => {
+      const value = app.value.apkUrl
+      const items = Array.isArray(value) ? value : [value]
+      return items.flatMap(item => typeof item === 'string' ? item.split(',') : [])
+        .map(item => proxyUrl(item.trim()))
+        .filter(Boolean)
+    })
+    const chartColors = ['#1761e8','#a348c6','#d47821','#168c88','#6262c8','#b13a78','#77922e']
+    const charts = computed(() => [
+      chart('设备测试结果分布', new Map([
+        ['通过',totals.value.pass], ['未通过',totals.value.fail], ['执行异常',totals.value.error], ['其他',totals.value.unknown]
+      ]), ['#37a35f','#e26061','#d79731','#8796ae']),
+      chart('计划测试 Android 版本', versionCounts(rows.value,'plannedVersion'), chartColors),
+      chart('通过设备的 Android 版本', versionCounts(rows.value.filter(row => classify(row.status) === 'pass'),'androidVersion'), chartColors)
+    ])
+    function versionCounts(devices, field) {
+      const counts = new Map()
+      for (const row of devices) {
+        if (row[field]) counts.set(String(row[field]), (counts.get(String(row[field])) || 0) + 1)
+      }
+      return new Map([...counts].sort(([a],[b]) => a.localeCompare(b,undefined,{numeric:true})))
+    }
+    function chart(title, counts, colors) {
+      const total = [...counts.values()].reduce((sum,count) => sum + count,0)
+      let start = 0
+      const stops = [], items = []
+      Array.from(counts).forEach(([label,count],index) => {
+        if (count <= 0) return
+        const color = colors[index % colors.length]
+        const end = start + count / total * 100
+        stops.push(`${color} ${start}% ${end}%`)
+        items.push({label,count,color})
+        start = end
+      })
+      return {title,items,gradient:items.length > 1 ? `conic-gradient(${stops.join(',')})` : items[0]?.color}
+    }
+
+    const tab = ref('checks'), rawOpen = ref(false), selected = ref(null), evidence = ref('details'), deviceDialog = ref(null)
+    const tabs = [{id:'checks',label:'测试结果'},{id:'devices',label:'设备列表'},{id:'performance',label:'性能报告'},{id:'issues',label:'问题汇总'}]
+    const memoryMetrics = [{key:'total_pss',label:'总 PSS'},{key:'java_heap',label:'Java 堆'},{key:'native_heap',label:'Native 堆'}]
+    const checkNames = {
+      gpBlock:'Google Play Protect 安装拦截', installFailRate:'安装失败率', launchFailRate:'启动失败率',
+      monkeyFailRate:'Monkey 失败率', uninstallFailRate:'卸载失败率', monkeyAnrCount:'Monkey ANR 总数',
+      monkeyCrashCount:'Monkey 崩溃总数', androidVersions:'Android 版本覆盖', cpuAbi:'CPU ABI 覆盖', blackWhiteFailRate:'黑白屏失败率'
+    }
+    const model = {key:'model',label:'设备型号'}, brand = {key:'brand',label:'品牌'}
+    const android = {key:'androidVersion',label:'系统版本'}, screen = {key:'screenSize',label:'分辨率'}, memory = {key:'totalMemory',label:'内存'}
+    const columns = {
+      devices:[brand,{key:'cpuAbi',label:'CPU ABI'},model,android,screen,memory,{key:'execution',label:'执行状态'},{key:'status',label:'测试结果',badge:true},{key:'actions',label:'操作'}],
+      performance:[brand,model,{key:'averagePss',label:'平均 PSS (KB)'},{key:'peakPss',label:'峰值 PSS (KB)'},{key:'evidence',label:'操作'}],
+      issues:[model,android,screen,memory,{key:'installPassed',label:'安装状态',boolean:true},{key:'startAppPassed',label:'启动状态',boolean:true},{key:'isCompatible',label:'兼容状态',boolean:true},{key:'screenPassed',label:'黑白屏',boolean:true},{key:'monkeyPassed',label:'Monkey 状态',boolean:true},{key:'uninstallPassed',label:'卸载状态',boolean:true},{key:'playProtectBlockedCount',label:'Play Protect 拦截'},{key:'anrCount',label:'ANR 次数'},{key:'crashCount',label:'崩溃次数'}]
+    }
+    function selectTab(id, failedOnly = false) {
+      tab.value = id
+      page.value = 1
+      if (failedOnly) {
+        query.value = ''
+        filter.value = 'attention'
+        document.getElementById('compat-details')?.scrollIntoView()
+      } else if (filter.value === 'attention') {
+        filter.value = 'all'
+      }
+    }
+    function display(value, unit = '') {
+      if (Array.isArray(value)) return value.length ? value.join('、') : '—'
+      return value == null || value === '' ? '—' : `${value}${unit || ''}`
+    }
+    function cell(row,column) {
+      const value = row[column.key]
+      return column.badge ? value : column.boolean ? boolLabel(value) : display(value)
+    }
+    function showDevice(row, section = 'details') {
+      selected.value = row
+      evidence.value = section
+      deviceDialog.value.showModal()
+    }
+    const evidenceLabel = computed(() => ({screenshots:'截图',memory:'内存采集'})[evidence.value] || '执行详情')
+    const screenshots = computed(() => {
+      const images = reportFor(selected.value)?.screenshots
+      const id = selected.value?.subTaskId || selected.value?.slotId
+      if (!taskIdPattern.test(id || '') || !Array.isArray(images)) return []
+      return images.map(image => proxyUrl(typeof image === 'string' ? image : image?.url)).filter(Boolean)
+    })
+    const memorySummary = computed(() => {
+      const curve = reportFor(selected.value)?.meminfoCurve
+      return memoryMetrics.map(metric => ({...metric, ...curve?.[metric.key]}))
+        .filter(metric => Number.isFinite(metric.average) || Number.isFinite(metric.max))
+    })
+    const memorySamples = computed(() => {
+      const samples = reportFor(selected.value)?.parsedSamples
+      if (!Array.isArray(samples)) return []
+      return samples.map((sample,index) => ({index, metrics:sample?.metrics || {}}))
+        .filter(sample => memoryMetrics.some(metric => Number.isFinite(sample.metrics[metric.key])))
+    })
+    const memoryTrends = computed(() => {
+      if (evidence.value !== 'memory') return []
+      const report = reportFor(selected.value)
+      return memoryMetrics.flatMap(metric => {
+        const samples = report?.parsedSamples
+        const values = Array.isArray(samples) ? samples.map(sample => sample?.metrics?.[metric.key]) : []
+        const series = values.some(Number.isFinite) ? values : report?.meminfoCurve?.[metric.key]?.series
+        if (!Array.isArray(series) || !series.some(Number.isFinite)) return []
+
+        const max = series.reduce((peak,value) => Number.isFinite(value) ? Math.max(peak,value) : peak,0)
+        const magnitude = 10 ** Math.floor(Math.log10(max / 4 || 1))
+        const step = Math.max(1, Math.ceil(max / 4 / magnitude) * magnitude)
+        const y = value => 148 - value / (4 * step) * 132
+        const ticks = Array.from({length:5},(_,index) => ({value:index * step,y:y(index * step)}))
+        const points = series.flatMap((value,index) => Number.isFinite(value) ? [{
+          index,value,x:series.length === 1 ? 298 : 92 + index / (series.length - 1) * 412,y:y(value)
+        }] : [])
+        const path = points.map((point,index) => {
+          const connected = points[index - 1]?.index === point.index - 1
+          return `${connected ? 'L' : 'M'}${point.x} ${point.y}`
+        }).join(' ')
+        return [{...metric,ticks,points,path,length:series.length}]
+      })
+    })
+    const securityTab = ref('features')
+    const securityTabs = [
+      {id:'features', label:'特征/权限', heading:'APK 特征与权限检测'},
+      {id:'sdk', label:'内置SDK', heading:'内置 SDK 检测'},
+      {id:'dynamic', label:'动态检测', heading:'动态安全检测'},
+      {id:'static', label:'静态检测', heading:'静态安全检测'},
+      {id:'behavior', label:'行为/兼容', heading:'静态行为与兼容检测'},
+      {id:'other', label:'其他', heading:'病毒检测与其他执行明细'},
+      {id:'fails', label:'失败项', heading:'评分失败项'}
+    ]
+    const drozerChecks = {
+      drozerErrorProviderTraversalList:'[CMP-01] ContentProvider 目录遍历漏洞',
+      drozerErrorProviderList2:'[CMP-02] ContentProvider 组件暴露检测',
+      drozerErrorLocalSqlInjectionList:'[CMP-03] 本地 SQL 注入漏洞',
+      drozerErrorDebugableList:'[CPL-05] Java 代码调试检测',
+      drozerErrorActivityInfoList:'[CMP-05] Activity 组件暴露检测',
+      drozerErrorAllowBackupList:'[DSE-01] 数据任意备份漏洞',
+      drozerErrorServiceInfoList:'[CMP-06] Service 组件暴露检测',
+      drozerErrorBroadcastInfoList:'[CMP-07] BroadcastReceiver 组件暴露检测',
+      drozerDosDenyServiceList:'[CMP-04] 组件拒绝服务漏洞',
+      drozerGoogleFbDenyServiceList:'[CMP-08] Google / Facebook 组件拒绝服务漏洞',
+      drozerAppHijackingPassFlag:'[OTH-01] 应用劫持漏洞'
+    }
+    const securityLabels = {
+      ...drozerChecks,
+      KeyHardCodingErrorList:"[ENC-01] Cipher 密钥硬编码漏洞",
+      RSAErrorList:"[ENC-02] Cipher RSA不安全使用风险",
+      HashErrorList:"[ENC-03] Cipher 哈希算法不安全项",
+      WebViewErrorList:"[WEB-01] WebView 远程调试风险",
+      IntentSchemeURLErrorList:"[CMP-09] IntentSchemeURL 漏洞",
+      ECBErrorList:"[ENC-04] Cipher 不安全的 ECB 模式加密风险",
+      SharedPreferenceErrorList:"[DSE-03] SharedPreference 数据任意读写漏洞",
+      OpenFileErrorList:"[DSE-04] 文件任意读写风险",
+      DataBaseErrorList:"[DSE-05] 数据库文件任意读写漏洞",
+      DirErrorList:"[DSE-06] getDir数据全局可读写漏洞",
+      DefinesPermissionErrorList:"[PEM-10] 自定义权限滥用",
+      HttpsErrorList:"[NET-02] HTTPS 信任所有域风险",
+      DesErrorList:"[ENC-05] Cipher DES弱加密风险",
+      IvarameterErrorList:"[ENC-06] Cipher 初始化 IvParameterSpec 函数错误风险",
+      RandomErrorList:"[ENC-07] 不安全的随机数生成函数",
+      CertErrorList:"[DSE-07] 明文数字证书风险",
+      LogSensErrorList:"[DSE-08] 日志泄露敏感信息",
+      ArbiCmdErrorList:"[CPL-06] Google 新规范- 任意命令执行",
+      JanusSignSchemeList:"[DSE-02] Janus签名漏洞",
+      HostNameVerifyErrorList:"[NET-03] HTTPS 未校验域名",
+      HttpsNullErrorList:"[NET-04] HTTPS 证书空校验",
+      HttpsIncompleteList:"[NET-01] HTTPS 证书校验不完整",
+      IgnoreSSLErrorList:"[WEB-06] WebView 忽略 SSL 证书校验错误",
+      ClipboardErrorList:"[OTH-02] 剪切板检测",
+      IntentImplicitList:"[CMP-11] Intent 隐式调用风险",
+      FileDomainList:"[WEB-03] WebView File 域同源策略绕过漏洞检测",
+      ZipEntryList:"[DSE-09] Zip文件目录遍历漏洞",
+      CompilerStackList:"[OTH-03] 未使用编译器堆栈保护技术风险",
+      AddrSpaceList:"[OTH-04] 未使用地址空间随机化技术风险",
+      RootCheckList:"[OTH-05] root 检测机制未实现",
+      UrlInfoList:"[DSE-10] URL信息检测",
+      PhoneNumList:"[DSE-11] 残留手机号检测",
+      BroadCastList:"[CMP-10] 动态注册 BroadcastReceiver 风险",
+      HideApkList:"[HID-01] 隐藏 Apk 探测",
+      HideDexList:"[HID-02] 隐藏 dex 探测",
+      HideJarList:"[HID-03] 隐藏 jar 探测",
+      FragmentErrorList:"[CMP-12] Fragment 漏洞检测",
+      ImplicitPendingIntentList:"[CMP-13] 隐式PendingIntent误用",
+      UrlDetectList:"[OTH-06] 可疑字符串",
+      UnkwSourceAppList:"[OTH-07] 未知源下载安装应用检测",
+      VulnerableTpushTest:"[OTH-08]不安全的导出组件",
+      SilentInstallBehaviorTest:"[OTH-09] 可疑的静默安装行为",
+      DisabledMainActivityTest:"[OTH-10] 启动Activity设置不当",
+      MonitorRunningTaskTest:"[OTH-11]监听正在运行应用行为",
+      BackpressBlockingTest:"[OTH-12]回退操作拦截检测",
+      UnsafeActionTest:"[OTH-13]不安全的Action检测",
+      DisableComponentAbuse:"[OTH-14] 禁用组件api滥用检测",
+      BackgroundStartDetection:"[OTH-15] 恶意后台启动检测",
+      KeyjniUnCompressList:"[CPL-08] 预装 APK 的 JNI Uncompression 检测",
+      MisconfiguredFirebaseList:"[NET-05] Firebase 错误配置",
+      ForcePackageStopTest:"强制应用停止检测",
+      ForeServiceComplianceTest:"[CPL-09] 前台服务合规",
+      AccessibilityComplianceTest:"无障碍服务合规检测",
+      GoogleApikeyLeakTest:"Google Api Key 泄露检测",
+      metadata:'APK 基础信息', apk_support_64bit:'64 位支持', proguard:'[CPL-07] 是否加密（混淆）',
+      signature_version:'签名版本', dangerous_actions:'Action 权限检测', certificate:'证书信息',
+      uses_and_shared_user:'声明权限与 sharedUserId', classification:'权限分类', restricted_permissions:'受限权限',
+      apkErrorSdkList:'[CPL-04] 是否存在异常 SDK', _malware_so_asset_check:'SO 与资源异常检测',
+      _list_all_sdk_packages_in_apk:'内置 SDK 列表', _hotupdate_check:'[CPL-03] 热更新代码检测（实验性）',
+      _check_sdk_version:'内置 SDK 版本检测', flowdroid_taint:'静态行为分析（FlowDroid）',
+      non_sdk_api:'非 SDK 接口检测', split_apk:'分包兼容检测', device_permission_policy:'设备权限策略检测',
+      static_content_provider_info_test:'ContentProvider 组件静态检查', static_activity_info_test:'Activity 组件静态检查',
+      static_service_info_test:'Service 组件静态检查', static_broadcast_info_test:'BroadcastReceiver 组件静态检查',
+      static_debuggable_test:'应用可调试检查', static_allow_backup_test:'应用备份检查',
+      provider_traversal:'ContentProvider 目录遍历检查', hijack_home_activity:'桌面 Activity 劫持检查',
+      UsesLibraries:'共享库参数配置'
+    }
+    const securityChecks = computed(() => security.value
+      ? Object.fromEntries(rows.value.map(check => [check.action_type, check]))
+      : {})
+    const securityBaseRules = computed(() => {
+      const rules = securityChecks.value.BASE?.result?.details?.rules
+      return Array.isArray(rules) ? rules : []
+    })
+    const securityProguard = computed(() => securityBaseRules.value.find(item => item.rule === 'proguard')?.proguard_enabled)
+    const securitySignature = computed(() => securityBaseRules.value.find(item => item.rule === 'signature_version') ?? {})
+    const securitySignerVersions = computed(() => securitySignature.value.signerVersion)
+    const securityMeta = computed(() => securityBaseRules.value.find(item => item.rule === 'metadata')?.metadata ?? {})
+    const securityPackage = computed(() => securityMeta.value.package || result.value.apk?.name)
+    const securityScoreStatus = computed(() => ['pass','warning','fail'].find(status => status === result.value.score_result))
+    const securityScanCounts = computed(() => {
+      const counts = {pass:0,finding:0,other:0}
+      for (const item of securityBaseRules.value) {
+        if (item.status === 'PASSED') counts.pass++
+        else if (item.status === 'FINDING') counts.finding++
+        else counts.other++
+      }
+      return counts
+    })
+    const securityRing = computed(() => {
+      const {pass,finding,other} = securityScanCounts.value
+      const total = pass + finding + other
+      if (!total) return null
+      const green = 100 * pass / total, amber = 100 * (pass + finding) / total
+      return `conic-gradient(#11a879 0 ${green}%,#edab20 ${green}% ${amber}%,#aab4c8 ${amber}% 100%)`
+    })
+    const securityEvidenceInput = ref(null)
+    const securityEvidence = ref(new Map())
+    const securityEvidenceLoading = ref(false)
+    const securityEvidenceMessage = ref('')
+    function clearSecurityEvidence() {
+      securityEvidence.value = new Map()
+      securityEvidenceMessage.value = ''
+    }
+    async function loadSecurityEvidence(event) {
+      const input = event.target
+      const file = input.files?.[0]
+      input.value = ''
+      if (!file) return
+      clearSecurityEvidence()
+      if (file.size > 16 * 1024 * 1024) {
+        securityEvidenceMessage.value = '报告文件超过 16 MiB。'
+        return
+      }
+      securityEvidenceLoading.value = true
+      try {
+        const original = JSON.parse(await file.text())
+        if (original?.kind !== 'security-main' || original.taskId !== data.value?.taskId) {
+          securityEvidenceMessage.value = '请选择当前任务的原始安全报告 JSON。'
+          return
+        }
+        const checks = original.result?.checks
+        const base = Array.isArray(checks) ? checks.find(check => check?.action_type === 'BASE') : null
+        const rules = (base?.result?.details ?? base?.details)?.rules
+        const entries = new Map()
+        if (Array.isArray(rules)) {
+          for (const item of rules) {
+            if (typeof item?.rule === 'string' && item.evidence != null) entries.set(item.rule, item.evidence)
+          }
+        }
+        securityEvidence.value = entries
+        securityEvidenceMessage.value = entries.size
+          ? `已加载 ${entries.size} 项检测证据，可在对应测试项中展开。`
+          : '该文件没有可展开的 BASE 检测证据。'
+      } catch {
+        securityEvidenceMessage.value = '无法读取报告，请选择有效的 JSON 文件。'
+      } finally {
+        securityEvidenceLoading.value = false
+      }
+    }
+    const securityDetailHeading = ref(null)
+    async function openSecurityTab(tabId) {
+      securityTab.value = tabId
+      await Vue.nextTick()
+      securityDetailHeading.value?.focus()
+    }
+    const securityRuleTabs = {features:'features', permissions:'features', sdk:'sdk', manifest:'static',
+      cipher:'static', optional:'behavior', drozer:'dynamic', dynamic:'dynamic'}
+    const securityRuleTab = item => item.rule === 'device_permission_policy' ? 'dynamic' : securityRuleTabs[item.group]
+    const metricNames = item => Array.isArray(item.metrics) ? item.metrics : []
+    const securityLabel = key => Object.hasOwn(securityLabels,key) ? securityLabels[key] : key
+    const securityRemediation = {
+      KeyHardCodingErrorList:'移除客户端代码和资源中的硬编码密钥，轮换已暴露的密钥。设备端生成的密钥可交由 Android Keystore 管理。',
+      HashErrorList:'检查命中的哈希用途。完整性或签名校验改用 SHA-256 等适用算法，密码存储使用带盐的密码派生函数。',
+      IntentSchemeURLErrorList:'对解析结果校验 scheme、目标和参数，清除不需要的组件选择及 URI 授权，再执行跳转。',
+      DefinesPermissionErrorList:'检查自定义权限的保护级别。仅供同签名应用访问的组件使用 signature 级权限。',
+      LogSensErrorList:'移除生产日志中的敏感字段，必要日志使用脱敏值，并检查发布构建的日志配置。',
+      ClipboardErrorList:'避免把令牌、密码等敏感值写入剪贴板，确需复制时由用户明确触发并标记为敏感内容。',
+      IntentImplicitList:'仅在应用内调用时指定目标组件或包名，跨应用调用时校验目标并减少传递的数据。',
+      ImplicitPendingIntentList:'使用显式 Intent 创建 PendingIntent，通常指定 FLAG_IMMUTABLE；需要可变时限制目标和可修改字段。',
+      ZipEntryList:'解压前规范化输出路径，并确认它位于目标目录内，再创建文件或目录。',
+      BroadCastList:'注册接收器时明确导出范围，内部接收器设为不导出；跨应用接收时校验发送方或要求权限。',
+      DisableComponentAbuse:'限制可变更的组件范围，避免根据外部输入直接禁用组件，并验证调用路径的权限和业务条件。',
+      apkErrorSdkList:'核对命中的 SDK 及版本，移除不需要的依赖，或替换为经过审核的版本后重新扫描。',
+      proguard:'核对发布构建的混淆配置及保留规则，确保生产 APK 启用了预期的代码优化与混淆。',
+      static_content_provider_info_test:'关闭无需跨应用访问的 Provider。需要导出时，分别限制读写权限，并检查 URI 临时授权。',
+      static_activity_info_test:'将内部 Activity 设为不导出。公开入口应校验来源和 Intent 参数，敏感操作前检查授权。',
+      static_service_info_test:'将内部 Service 设为不导出。外部绑定或调用入口应要求适当权限并验证调用方。',
+      static_broadcast_info_test:'关闭内部 Receiver 的导出。必须接收外部广播时，限制发送方权限并校验 Intent。',
+      static_allow_backup_test:'不需要备份时关闭应用数据备份；需要备份时通过备份规则排除令牌和用户敏感数据。',
+      static_debuggable_test:'检查发布构建配置，确保生产包未启用 android:debuggable。',
+      hijack_home_activity:'检查命中 Activity 的桌面入口和任务栈配置，限制非预期导出及任务复用行为。'
+    }
+    function remediationFor(key, metrics = []) {
+      for (const candidate of [key,...metrics]) {
+        if (Object.hasOwn(securityRemediation,candidate)) return securityRemediation[candidate]
+      }
+      return '按检测证据定位命中的代码或配置，核实是否符合预期。修复确认的问题后重新扫描。'
+    }
+    function longSecurityContent(row) {
+      const entries = [...(row.findings ?? []), ...(row.examples ?? []), ...(row.components ?? [])]
+      return entries.length > 5 || JSON.stringify([row.message,row.remediation,entries,row.evidence]).length > 700
+    }
+    const securityFailures = computed(() => {
+      const keys = Array.isArray(result.value.score_fail_rules) ? result.value.score_fail_rules : []
+      return keys.map(key => {
+        const matches = securityBaseRules.value.filter(item => item.rule === key || metricNames(item).includes(key))
+        const sourceTab = matches.map(securityRuleTab).find(Boolean)
+          || (key === 'apkErrorSdkList' ? 'sdk' : key === 'VirustotalErrorList' ? 'other' : null)
+        const evidence = matches.map(item => securityEvidence.value.get(item.rule)).filter(value => value != null)
+        return {key, evidence:evidence.length ? evidence : null, label:securityLabel(key), state:'fail', status:'FAIL', sourceTab,
+          findings:matches.flatMap(item => item.finding_details ?? []), remediation:remediationFor(key), message:'报告记录为评分失败项'}
+      })
+    })
+    function permissionLabel(configured, name) {
+      return configured === true ? (name ? `已声明（${name}）` : '已声明') : configured === false ? '未声明' : '未提供'
+    }
+    function componentPermissionText(component, provider) {
+      return provider
+        ? `读取权限${permissionLabel(component.read_permission,component.read_permission_name)}，写入权限${permissionLabel(component.write_permission,component.write_permission_name)}`
+        : `权限${permissionLabel(component.permission,component.permission_name)}`
+    }
+    const securityDetailRows = computed(() => {
+      const tab = securityTab.value
+      const rules = securityBaseRules.value
+      const order = {unknown:0, finding:1, fail:1, pass:2}
+      const sorted = items => items.sort((left,right) => order[left.state] - order[right.state])
+      const manifestFindings = {
+        static_allow_backup_test:'Manifest 允许应用数据备份（显式开启或采用默认值）',
+        static_debuggable_test:'Manifest 声明 android:debuggable="true"',
+        DisableComponentAbuse:'检测到 setComponentEnabledSetting 调用'
+      }
+      const ruleRow = item => {
+        const manifestFinding = item.status === 'FINDING' ? manifestFindings[item.rule] : null
+        const hasDetails = item.finding_details?.length || item.component_details?.length || item.build_config_examples?.length
+        const state = ({PASSED:'pass',FINDING:'finding',FAILED:'fail',ERROR:'fail'})[item.status] || 'unknown'
+        return {
+          remediation: state === 'finding' || item.status === 'FAILED' ? remediationFor(item.rule,metricNames(item)) : null,
+          examples: item.finding_details?.length ? null : item.disabled_component_paths ?? item.build_config_examples,
+          findings: item.finding_details,
+          components: item.component_details,
+          componentCount: item.component_count,
+          provider: item.rule === 'static_content_provider_info_test',
+          evidence: securityEvidence.value.get(item.rule),
+          label: securityLabel([item.rule,...metricNames(item)].find(key => Object.hasOwn(securityLabels,key)) || item.rule),
+          state, status: state === 'pass' ? 'PASS' : item.status === 'SKIPPED' ? '已跳过' : statusLabel(item.status),
+          message: manifestFinding || (hasDetails ? null : state === 'pass' ? '检查通过'
+            : item.reason === 'LEGACY_DEVICE_BRANCH_COMMENTED_OUT' ? 'BASE 未执行设备侧权限策略检测'
+            : item.status === 'SKIPPED' ? '未执行此检测'
+            : state === 'finding' ? '报告未提供可展示的检测详情' : '—')
+        }
+      }
+      const sdkSources = rules.filter(item => metricNames(item).includes('apkErrorSdkList'))
+      if (tab === 'fails') return securityFailures.value
+      if (tab === 'sdk') {
+        const group = rules.filter(item => item.group === 'sdk' && !sdkSources.includes(item)).map(ruleRow)
+        const sdkFailure = securityFailures.value.find(item => item.key === 'apkErrorSdkList')
+        if (sdkFailure) group.unshift(sdkFailure)
+        else if (sdkSources.length) {
+          const combined = sdkSources.find(item => item.status === 'FINDING') || sdkSources[0]
+          group.unshift({...ruleRow(combined), label:securityLabel('apkErrorSdkList')})
+        }
+        return sorted(group)
+      }
+      const moduleRow = check => {
+        const vt = check.action_type === 'VT'
+        const details = check.result?.details
+        const stats = details?.stats
+        const message = vt && stats ? `恶意 ${display(stats.malicious)} 项，可疑 ${display(stats.suspicious)} 项，未检出 ${display(stats.undetected)} 项，超时 ${display(stats.timeout)} 项`
+          : Number.isInteger(details?.finding_count) ? `收集到 ${details.finding_count} 条发现`
+          : statusLabel(check.result?.risk ?? check.status)
+        return {
+          label:vt ? '[VRU-01] 云测试（VirusTotal）' : check.action_type,
+          onlineUrl:vt && /^https:\/\/www\.virustotal\.com\/gui\/file\/[0-9a-f]{64}\/detection$/.test(result.value.virusTotalUrl)
+            ? result.value.virusTotalUrl : null,
+          state:check.status === 'FAILED' ? 'fail' : 'unknown',
+          status:statusLabel(check.status),
+          execution:check,
+          message
+        }
+      }
+      if (tab === 'other') return rows.value.filter(check => check.action_type !== 'DROZER').map(moduleRow)
+      if (tab === 'dynamic') {
+        const reported = rules.filter(item => securityRuleTab(item) === tab)
+        const dynamicRows = Object.entries(drozerChecks)
+          .filter(([key]) => !reported.some(item => item.rule === key))
+          .map(([,label]) => ({label,state:'unknown',status:'未测试',message:'报告未提供该项动态检测结果'}))
+        dynamicRows.push(...reported.map(ruleRow))
+        if (securityChecks.value.DROZER) dynamicRows.push(moduleRow(securityChecks.value.DROZER))
+        const findings = securityChecks.value.APPECKER?.result?.details?.dynamic_findings
+        if (Array.isArray(findings)) {
+          dynamicRows.push(...findings.map(item => {
+            const isError = item.level === 'error'
+            const isFinding = item.level === 'warn' || item.level === 'vuln'
+            const location = [item.class,item.method].filter(Boolean).join('.')
+            return {label:`APPECKER · ${item.name}`, state:isError ? 'fail' : isFinding ? 'finding' : 'unknown',
+              status:isError ? '执行异常' : isFinding ? '发现问题' : '运行记录',
+              message:location || (isError ? '动态探针报告执行异常' : '报告未提供调用位置'),
+              remediation:isFinding ? '核对动态探针记录的调用是否符合预期，检查调用链的输入、访问范围和权限。' : null}
+          }))
+        }
+        return sorted(dynamicRows)
+      }
+      return sorted(rules.filter(item => securityRuleTab(item) === tab).map(ruleRow))
+    })
+    watch([query,filter,size], () => { page.value = 1 })
+    watch(pageCount, count => { if (page.value > count) page.value = count })
+    onMounted(load)
+
+    async function load() {
+      if (location.protocol === 'file:') {
+        error.value = '当前打开的是报告页源码。请通过 AppTest 服务访问任务报告，或打开已生成的离线预览。'
+        return
+      }
+      if (!canLoadReport) {
+        error.value = '请通过 AppTest 服务打开 /<主任务 ID>/report.html，主任务 ID 为 24 位十六进制字符。'
+        return
+      }
+      loading.value = true; error.value = ''
+      try {
+        const response = await fetch(`/api/v1/tasks/${encodeURIComponent(taskId)}/report?view=compact`, { headers:{Accept:'application/json'}, cache:'no-store' })
+        const body = await response.json().catch(() => null)
+        if (!response.ok || !body) throw new Error(body?.message || `报告查询失败（HTTP ${response.status}）`)
+        if (body.code !== '0' || !body.data) throw new Error(body.message || '报告接口没有返回有效数据。')
+        payload.value = body
+        document.title = `${body.data.testType === 'safty' ? '安全性' : '兼容性'}机审报告 · AppTest`
+      } catch (e) { error.value = e instanceof Error ? e.message : '暂时无法读取报告，请稍后重试。' }
+      finally { loading.value = false }
+    }
+    function classify(value) {
+      const s = String(value ?? '').toLowerCase()
+      if (['pass','passed','succeeded','success'].includes(s)) return 'pass'
+      if (['fail','failed','finding','failure'].includes(s)) return 'fail'
+      if (['error','timeout'].includes(s)) return 'error'
+      return 'unknown'
+    }
+    function taskStepLabel(step) {
+      return ({prepareApk:'准备 APK',created:'已创建',prepaid:'等待预处理',downloading:'下载中',queueing:'排队中',
+        progress:'测试中',taskFinish:'测试结束，等待后处理',callback:'回调中',finish:'已完成',error:'执行异常',cancel:'已取消',
+        ready:'等待分配设备',pending:'等待执行',process:'执行中',failed:'执行失败'})[step] || step || '未知'
+    }
+    function statusLabel(value) {
+      const s = String(value ?? '').toLowerCase()
+      return ({missing:'未判定',skipped:'已跳过',not_evaluated:'未评估',pass:'通过',passed:'通过',succeeded:'成功',success:'成功',fail:'未通过',failed:'失败',failure:'失败',finding:'发现问题',error:'执行异常',timeout:'超时',ready:'报告可查看',pending:'处理中',unavailable:'暂无报告',unknown:'未知',not_assessed:'未评估',risk_found:'发现风险',partial:'部分完成',malicious:'恶意',suspicious:'可疑',undetected:'未检出',harmless:'无害'})[s] || (value == null ? '未知' : String(value))
+    }
+    function tone(value) { const state = classify(value); return state === 'pass' ? 'pass' : state === 'fail' || state === 'error' ? 'fail' : String(value).toLowerCase() === 'pending' ? 'pending' : 'unknown' }
+    function riskTone(value) { const s = String(value ?? '').toLowerCase(); return ['risk_found','malicious','suspicious'].includes(s) ? 'fail' : s === 'not_assessed' ? 'pending' : 'unknown' }
+    function safeUrl(value) { try { const u = new URL(value); return ['http:','https:'].includes(u.protocol) && !u.username && !u.password ? u.href : null } catch { return null } }
+    function proxyUrl(value) {
+      const url = safeUrl(value)
+      if (!url) return null
+      const proxy = 'https://prod-upload.dlightek.com/api/v1/json/fetch'
+      const parsed = new URL(url)
+      if (parsed.origin + parsed.pathname === proxy && parsed.searchParams.has('url')) return url
+      return `${proxy}?url=${encodeURIComponent(url)}`
+    }
+    function listText(value) { return Array.isArray(value) ? (value.length ? value.join('、') : '无') : '报告未提供' }
+    function boolLabel(value) { return value === true ? '通过' : value === false ? '失败' : '未提供' }
+    function stages(row) { const value = reportFor(row)?.stages; return Array.isArray(value) ? value : [] }
+    function download() {
+      const blob = new Blob([JSON.stringify(payload.value,null,2)], {type:'application/json;charset=utf-8'})
+      const url = URL.createObjectURL(blob), a = document.createElement('a')
+      a.href = url; a.download = `apptest-report-${taskId}.json`; a.click(); URL.revokeObjectURL(url)
+    }
+    function print() { window.print() }
+    return {taskId,canLoadReport,payload,data,result,security,title,summary,rows,visibleRows,loading,error,query,filter,page,size,pageCount,rangeText,securityTab,securityTabs,securityMeta,securityPackage,securitySignature,securityProguard,securitySignerVersions,securityScoreStatus,securityScanCounts,securityRing,securityChecks,securityDetailRows,securityFailures,securityDetailHeading,openSecurityTab,securityEvidenceInput,securityEvidence,securityEvidenceLoading,securityEvidenceMessage,clearSecurityEvidence,loadSecurityEvidence,componentPermissionText,longSecurityContent,load,classify,taskStepLabel,statusLabel,tone,riskTone,safeUrl,proxyUrl,listText,stages,download,print,totals,passRate,app,apkDownloadUrls,charts,tab,tabs,columns,selectTab,checkNames,display,cell,rawOpen,selected,deviceDialog,showDevice,reportFor,logDownloadUrl,evidence,evidenceLabel,screenshots,memoryMetrics,memorySummary,memorySamples,memoryTrends}
+  }
+}).mount('#app')
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "file": "Quitech-v2.18-Palmstore.apk",
+  "packageName": "com.saptechug.quitech",
+  "versionName": "2.18",
+  "versionCode": 21,
+  "bytes": 7913412,
+  "sha256": "7e573f36392f34dba43b26f8f99be68c014a3ff9d53d9b1d4c0c10ff68a476f8",
+  "signingCertificateSha256": "704bc4ea71eca077afbdc1d0d605ee4503172a138aca4ca26393619ea7f96cb9",
+  "checks": {
+    "gradleReleaseBuild": "passed",
+    "releaseLint": "passed",
+    "v1Signature": "verified independently using API 23 verifier",
+    "v2Signature": "verified using API 24-27 verifier",
+    "v3Signature": "verified using API 28-37 verifier",
+    "zipAlignment": "passed",
+    "nativeLibraries": "compressed with extractNativeLibs=true; ELF LOAD alignment 16 KB",
+    "archiveIntegrity": "passed"
+  },
+  "deviceTesting": "Not performed: no connected Android device or installed emulator.",
+  "scope": "Compatibility retry for unknown installation errors; Palmstore root cause remains unconfirmed."
+}

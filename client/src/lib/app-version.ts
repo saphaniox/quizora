@@ -1,4 +1,4 @@
-export const APP_VERSION = "2.16";
+export const APP_VERSION = "2.17";
 
 export function compareVersions(current: string, target: string): number {
   const normalize = (value: string): [number, number, number] => {

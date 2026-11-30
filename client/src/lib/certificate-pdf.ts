@@ -571,8 +571,10 @@ export async function downloadCertificatePdf(
     const objectUrl = URL.createObjectURL(blob);
     link.href = objectUrl;
     link.download = filename;
+    document.body.appendChild(link);
     link.click();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     return;
   }
 
@@ -580,13 +582,14 @@ export async function downloadCertificatePdf(
   const { uri } = await Filesystem.writeFile({
     path: filename,
     data: base64,
-    directory: Directory.Documents,
+    // Cache is shareable through Android's FileProvider without public-storage permissions.
+    directory: Directory.Cache,
     recursive: true,
   });
   await Share.share({
     title: "Your Quitech certificate",
     text: "Here is your Quitech certificate.",
-    url: uri,
+    files: [uri],
     dialogTitle: "Save or share your certificate",
   });
 }
