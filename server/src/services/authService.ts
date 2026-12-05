@@ -7,6 +7,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { pool } from "../db.js";
+import type { Language } from "../language.js";
 
 const scrypt = promisify(scryptCallback);
 const SESSION_DAYS = 30;
@@ -17,6 +18,7 @@ export type User = {
   email: string | null;
   phoneE164: string | null;
   displayName: string;
+  preferredLanguage: Language | null;
   role: UserRole;
   mustChangePassword: boolean;
 };
@@ -26,6 +28,7 @@ type UserRow = {
   email: string | null;
   phone_e164: string | null;
   display_name: string;
+  preferred_language: Language | null;
   role: string;
   must_change_password: boolean;
 };
@@ -36,6 +39,7 @@ function toUser(row: UserRow): User {
     email: row.email,
     phoneE164: row.phone_e164,
     displayName: row.display_name,
+    preferredLanguage: row.preferred_language,
     role: row.role === "admin" ? "admin" : "user",
     mustChangePassword: row.must_change_password,
   };
@@ -79,7 +83,7 @@ export async function register(
     ? normalizePhone(contact.phoneE164)
     : null;
   const result = await pool.query<UserRow>(
-    "INSERT INTO users (id, email, phone_e164, password_hash, display_name) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, phone_e164, display_name, role, must_change_password",
+    "INSERT INTO users (id, email, phone_e164, password_hash, display_name) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password",
     [id, email, phoneE164, passwordHash, displayName],
   );
   return createSession(toUser(result.rows[0]));
@@ -95,7 +99,7 @@ export async function login(
     : null;
   const phoneE164 = normalizePhone(trimmedIdentifier);
   const result = await pool.query<UserRow & { password_hash: string }>(
-    "SELECT id, email, phone_e164, password_hash, display_name, role, must_change_password FROM users WHERE ($1::text IS NOT NULL AND email = $1) OR ($2::text IS NOT NULL AND phone_e164 = $2)",
+    "SELECT id, email, phone_e164, password_hash, display_name, preferred_language, role, must_change_password FROM users WHERE ($1::text IS NOT NULL AND email = $1) OR ($2::text IS NOT NULL AND phone_e164 = $2)",
     [email, phoneE164],
   );
   const row = result.rows[0];
@@ -157,7 +161,7 @@ async function createSession(
 export async function getUser(token: string | undefined): Promise<User | null> {
   if (!token) return null;
   const result = await pool.query<UserRow>(
-    "SELECT u.id, u.email, u.phone_e164, u.display_name, u.role, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
+    "SELECT u.id, u.email, u.phone_e164, u.display_name, u.preferred_language, u.role, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
     [hashToken(token)],
   );
   const row = result.rows[0];
@@ -193,8 +197,22 @@ export async function updateCurrentUser(
   const result = await pool.query<UserRow>(
     `UPDATE users SET display_name = $2
      WHERE id = (SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > NOW())
-     RETURNING id, email, phone_e164, display_name, role, must_change_password`,
+     RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password`,
     [hashToken(token), displayName.trim()],
+  );
+  return result.rows[0] ? toUser(result.rows[0]) : null;
+}
+
+export async function updatePreferredLanguage(
+  token: string | undefined,
+  language: Language,
+): Promise<User | null> {
+  if (!token) return null;
+  const result = await pool.query<UserRow>(
+    `UPDATE users SET preferred_language = $2
+     WHERE id = (SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > NOW())
+     RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password`,
+    [hashToken(token), language],
   );
   return result.rows[0] ? toUser(result.rows[0]) : null;
 }
@@ -206,7 +224,7 @@ export async function loginWithGoogle(profile: {
 }): Promise<{ user: User; token: string; isNewAccount: boolean }> {
   const email = profile.email.trim().toLowerCase();
   const existing = await pool.query<UserRow>(
-    `SELECT id, email, phone_e164, display_name, role, must_change_password
+    `SELECT id, email, phone_e164, display_name, preferred_language, role, must_change_password
      FROM users WHERE google_sub = $1 OR email = $2 ORDER BY google_sub = $1 DESC LIMIT 1`,
     [profile.sub, email],
   );
@@ -216,7 +234,7 @@ export async function loginWithGoogle(profile: {
     const linked = await pool.query<UserRow>(
       `UPDATE users SET google_sub = $2
        WHERE id = $1
-       RETURNING id, email, phone_e164, display_name, role, must_change_password`,
+       RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password`,
       [row.id, profile.sub],
     );
     row = linked.rows[0]!;
@@ -227,7 +245,7 @@ export async function loginWithGoogle(profile: {
     const created = await pool.query<UserRow>(
       `INSERT INTO users (id, email, password_hash, display_name, google_sub)
        VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, email, phone_e164, display_name, role, must_change_password`,
+       RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password`,
       [
         randomUUID(),
         email,
@@ -246,8 +264,10 @@ export async function createPasswordResetToken(email: string) {
     id: string;
     email: string;
     displayName: string;
+    preferredLanguage: Language | null;
   }>(
-    `SELECT id, email, display_name AS "displayName"
+    `SELECT id, email, display_name AS "displayName",
+            preferred_language AS "preferredLanguage"
      FROM users WHERE email = $1`,
     [email.trim().toLowerCase()],
   );
@@ -266,6 +286,7 @@ export async function createPasswordResetToken(email: string) {
     email: user.rows[0].email,
     userId: user.rows[0].id,
     displayName: user.rows[0].displayName,
+    preferredLanguage: user.rows[0].preferredLanguage,
   };
 }
 
@@ -277,7 +298,7 @@ export async function resetPasswordWithToken(
   const result = await pool.query<UserRow>(
     `UPDATE users SET password_hash = $2, must_change_password = FALSE
      WHERE id = (SELECT user_id FROM auth_tokens WHERE token_hash = $1 AND purpose = 'reset_password' AND used_at IS NULL AND expires_at > NOW())
-     RETURNING id, email, phone_e164, display_name, role, must_change_password`,
+     RETURNING id, email, phone_e164, display_name, preferred_language, role, must_change_password`,
     [hashToken(token), passwordHash],
   );
   if (!result.rowCount) return null;

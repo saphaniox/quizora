@@ -108,6 +108,7 @@ export interface LeaderboardEntry {
   levelName: string;
   userId?: string | null;
   visitorId?: string | null;
+  challengeId?: string | null;
   leaderboardVisible?: boolean;
   countryCode?: string | null;
   countryName?: string | null;
@@ -146,7 +147,27 @@ export interface AnswerPayload {
   countryCode?: string | null;
   countryName?: string | null;
   showOnLeaderboard?: boolean;
+  challengeId?: string;
   timeSpentSeconds: number;
+}
+
+export interface RevisionQuestion {
+  quizId: string;
+  quizTitle: string;
+  questionId: string;
+  text: string;
+  options: string[];
+  correctOptionIndex: number;
+  explanation: string;
+  dueAt: string;
+  intervalDays: number;
+  reviewCount: number;
+}
+
+export interface LearnerSettings {
+  weeklyGoal: number;
+  weeklyCompleted: number;
+  reviewQueue: RevisionQuestion[];
 }
 
 export interface AnswerResult {
@@ -172,6 +193,7 @@ export interface AnswerResult {
 
 export interface AccountProgress {
   quizId: string;
+  challengeId?: string;
   mode: number | "full";
   seed: string;
   answers: Record<string, number>;

@@ -60,7 +60,7 @@ function HistoryPage() {
   const [quizTitles, setQuizTitles] = useState<Record<string, string>>({});
   const [accountSynced, setAccountSynced] = useState(false);
   const [bookmarkedQuizIds, setBookmarkedQuizIds] = useState<string[]>([]);
-  const [progressToDrop, setProgressToDrop] = useState<string | null>(null);
+  const [progressToDrop, setProgressToDrop] = useState<SavedProgress | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -93,10 +93,13 @@ function HistoryPage() {
     void getAccountProgressList()
       .then(({ progress: remoteProgress }) => {
         if (!active) return;
-        const merged = new Map(localProgress.map((item) => [item.quizId, item]));
+        const progressKey = (item: SavedProgress) =>
+          `${item.quizId}:${item.challengeId ?? "global"}`;
+        const merged = new Map(localProgress.map((item) => [progressKey(item), item]));
         for (const item of remoteProgress) {
-          const local = merged.get(item.quizId);
-          if (!local || item.savedAt > local.savedAt) merged.set(item.quizId, item);
+          const key = progressKey(item);
+          const local = merged.get(key);
+          if (!local || item.savedAt > local.savedAt) merged.set(key, item);
         }
         setProgress(
           [...merged.values()].sort((left, right) => right.savedAt.localeCompare(left.savedAt)),
@@ -124,11 +127,18 @@ function HistoryPage() {
 
   const dropProgress = async () => {
     if (!progressToDrop) return;
-    const quizId = progressToDrop;
+    const savedProgress = progressToDrop;
     try {
-      if (accountSynced) await deleteAccountProgress(quizId);
-      clearProgress(quizId);
-      setProgress((current) => current.filter((item) => item.quizId !== quizId));
+      if (accountSynced) {
+        await deleteAccountProgress(savedProgress.quizId, savedProgress.challengeId);
+      }
+      clearProgress(savedProgress.quizId, savedProgress.challengeId);
+      setProgress((current) =>
+        current.filter(
+          (item) =>
+            item.quizId !== savedProgress.quizId || item.challengeId !== savedProgress.challengeId,
+        ),
+      );
       setProgressToDrop(null);
       notifications.success("Saved quiz removed", {
         description: "You can start it again whenever you’re ready.",
@@ -260,7 +270,7 @@ function HistoryPage() {
           <ul className="space-y-2">
             {progress.map((item) => (
               <li
-                key={item.quizId}
+                key={`${item.quizId}:${item.challengeId ?? "global"}`}
                 className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
@@ -268,20 +278,22 @@ function HistoryPage() {
                     {quizTitles[item.quizId] ?? "Unfinished quiz"}
                   </p>
                   <p className="text-xs text-muted-foreground">
+                    {item.challengeId ? "Friend challenge · " : ""}
                     {Object.keys(item.answers).length} answers saved - last opened{" "}
                     {new Date(item.savedAt).toLocaleString()}
                   </p>
                 </div>
-                <Link
-                  to="/quizzes/$id"
-                  params={{ id: item.quizId }}
+                <a
+                  href={`/quizzes/${encodeURIComponent(item.quizId)}${
+                    item.challengeId ? `?challengeId=${encodeURIComponent(item.challengeId)}` : ""
+                  }`}
                   className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   <Play className="h-4 w-4" /> Resume
-                </Link>
+                </a>
                 <button
                   type="button"
-                  onClick={() => setProgressToDrop(item.quizId)}
+                  onClick={() => setProgressToDrop(item)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-md border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
                 >
                   <Trash2 className="h-4 w-4" /> Drop

@@ -64,6 +64,7 @@ export function scoreSubmission(payload: AnswerPayload): AnswerResult | null {
     quizTitle: `${quiz.levelName} - ${quiz.title}`,
     levelName: quiz.levelName,
     visitorId,
+    challengeId: payload.challengeId ?? null,
     countryCode,
     countryName,
     leaderboardVisible: payload.showOnLeaderboard !== false,
@@ -130,11 +131,20 @@ export function scoreSubmission(payload: AnswerPayload): AnswerResult | null {
     correctOptionIndices,
     explanations,
     leaderboardRank: leaderboardResult
-      ? leaderboardModel.rankOf(leaderboardResult.entry.id, { quizId: quiz.id })
+      ? leaderboardModel.rankOf(leaderboardResult.entry.id, {
+          quizId: quiz.id,
+          challengeId: payload.challengeId,
+        })
       : 0,
-    totalEntries: leaderboardResult ? leaderboardModel.count({ quizId: quiz.id }) : 0,
-    leaderboardImproved: leaderboardResult?.improved,
-    leaderboardBestPercentage: leaderboardResult?.entry.percentage,
+    totalEntries: leaderboardResult
+      ? leaderboardModel.count({ quizId: quiz.id, challengeId: payload.challengeId })
+      : 0,
+    ...(leaderboardResult
+      ? {
+          leaderboardImproved: leaderboardResult.improved,
+          leaderboardBestPercentage: leaderboardResult.entry.percentage,
+        }
+      : {}),
     leaderboardVisible,
     certificate,
     certificateMessage,

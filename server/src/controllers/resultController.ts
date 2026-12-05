@@ -47,6 +47,7 @@ const answerSchema = z
         (answers: Record<string, number>) => Object.keys(answers).length <= 500,
         "Too many answers",
       ),
+    challengeId: z.string().uuid().optional(),
     timeSpentSeconds: z
       .number()
       .int()
@@ -96,12 +97,21 @@ export async function getLeaderboard(
     quizId?: string;
     levelId?: string;
     countryCode?: string;
+    challengeId?: string;
   };
+  if (
+    query.challengeId &&
+    !z.string().uuid().safeParse(query.challengeId).success
+  ) {
+    reply.code(400).send({ error: "Invalid challenge id" });
+    return;
+  }
   return reply.send({
     leaderboard: await leaderboardModel.list({
       quizId: query.quizId,
       levelId: query.levelId,
       countryCode: query.countryCode?.trim().toUpperCase(),
+      challengeId: query.challengeId,
       limit: 100,
     }),
   });

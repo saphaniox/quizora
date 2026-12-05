@@ -77,6 +77,7 @@ export interface LeaderboardEntry {
   quizTitle: string;
   levelName: string;
   visitorId?: string | null;
+  challengeId?: string | null;
   leaderboardVisible?: boolean;
   countryCode?: string | null;
   countryName?: string | null;
@@ -89,6 +90,7 @@ export interface LeaderboardEntry {
 
 export interface Certificate {
   code: string;
+  awardTier?: "gold" | "platinum" | "diamond" | "standard";
   playerName: string;
   quizId: string;
   quizTitle: string;
@@ -105,12 +107,13 @@ export interface Certificate {
 export interface AnswerPayload {
   quizId: string;
   playerName: string;
-  questionIds?: string[];
+  questionIds?: string[] | undefined;
   answers: Record<string, number>;
-  visitorId?: string | null;
-  countryCode?: string | null;
-  countryName?: string | null;
-  showOnLeaderboard?: boolean;
+  visitorId?: string | null | undefined;
+  countryCode?: string | null | undefined;
+  countryName?: string | null | undefined;
+  showOnLeaderboard?: boolean | undefined;
+  challengeId?: string | undefined;
   timeSpentSeconds: number;
 }
 

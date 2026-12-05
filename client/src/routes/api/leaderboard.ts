@@ -13,6 +13,7 @@ export const Route = createFileRoute("/api/leaderboard")({
         const result = getLeaderboard(
           url.searchParams.get("quizId"),
           url.searchParams.get("levelId"),
+          url.searchParams.get("challengeId"),
         );
         return new Response(JSON.stringify(result.body), {
           status: result.status,

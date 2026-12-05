@@ -43,8 +43,9 @@ export function QuizCard({ quiz }: { quiz: QuizSummary }) {
         {quiz.description}
       </p>
 
-      <p className="mt-4 text-xs font-medium text-primary">
-        {difficultyCopy[quiz.difficulty] ?? "Practice round"} for {quiz.category.toLowerCase()}.
+      <p className="mt-4 text-xs font-medium text-primary">Subject: {quiz.category}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {difficultyCopy[quiz.difficulty] ?? "Practice round"} · {quiz.difficulty}
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">

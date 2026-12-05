@@ -87,7 +87,7 @@ function templateContent(
           "Start with a short practice round, review what you missed, and build from there.",
         ) +
         bulletList([
-          "Choose from academic, career, and popular topics",
+          "Choose from academic subjects, career skills, football, and other fan favourites",
           "Save unfinished quizzes and continue later",
           "Earn verifiable certificates on full-section passes",
         ]);

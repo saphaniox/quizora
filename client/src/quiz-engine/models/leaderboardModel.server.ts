@@ -5,6 +5,7 @@ const entries: LeaderboardEntry[] = [];
 interface LeaderboardFilters {
   levelId?: string | undefined;
   quizId?: string | undefined;
+  challengeId?: string | undefined;
   limit?: number | undefined;
 }
 
@@ -14,8 +15,9 @@ interface BestEntryResult {
 }
 
 function participantKey(entry: LeaderboardEntry): string {
-  if (entry.visitorId) return `${entry.quizId}:visitor:${entry.visitorId}`;
-  return `${entry.quizId}:entry:${entry.id}`;
+  const challenge = entry.challengeId ?? "global";
+  if (entry.visitorId) return `${entry.quizId}:${challenge}:visitor:${entry.visitorId}`;
+  return `${entry.quizId}:${challenge}:entry:${entry.id}`;
 }
 
 function isBetterEntry(next: LeaderboardEntry, current: LeaderboardEntry): boolean {
@@ -89,6 +91,7 @@ export function list(options: LeaderboardFilters = {}): LeaderboardEntry[] {
   let result = entries;
   if (options.quizId) result = result.filter((entry) => entry.quizId === options.quizId);
   if (options.levelId) result = result.filter((entry) => entry.levelId === options.levelId);
+  result = result.filter((entry) => (entry.challengeId ?? undefined) === options.challengeId);
   return result.slice(0, options.limit ?? 100);
 }
 

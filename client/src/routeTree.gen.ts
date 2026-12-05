@@ -23,6 +23,7 @@ import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResultsRouteImport } from './routes/results'
+import { Route as RevisionRouteImport } from './routes/revision'
 import { Route as RevisionNotesRouteImport } from './routes/revision-notes'
 import { Route as StudyGuidesRouteImport } from './routes/study-guides'
 import { Route as SupportRouteImport } from './routes/support'
@@ -77,6 +78,7 @@ import { Route as ApiAdminUsersUserIdRouteImport } from './routes/api/admin/user
 import { Route as ApiAuthMeActivityRouteImport } from './routes/api/auth/me/activity'
 import { Route as ApiAuthMeEmailPreferencesRouteImport } from './routes/api/auth/me/email-preferences'
 import { Route as ApiAuthMeLearningProgressRouteImport } from './routes/api/auth/me/learning-progress'
+import { Route as ApiAuthMeLearningSettingsRouteImport } from './routes/api/auth/me/learning-settings'
 import { Route as ApiAuthMePasswordRouteImport } from './routes/api/auth/me/password'
 import { Route as ApiAuthMeProgressRouteImport } from './routes/api/auth/me/progress'
 import { Route as ApiAuthMePushDeviceRouteImport } from './routes/api/auth/me/push-device'
@@ -155,6 +157,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ResultsRoute = ResultsRouteImport.update({
   id: '/results',
   path: '/results',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevisionRoute = RevisionRouteImport.update({
+  id: '/revision',
+  path: '/revision',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RevisionNotesRoute = RevisionNotesRouteImport.update({
@@ -433,6 +440,12 @@ const ApiAuthMeLearningProgressRoute =
     path: '/learning-progress',
     getParentRoute: () => ApiAuthMeRoute,
   } as any)
+const ApiAuthMeLearningSettingsRoute =
+  ApiAuthMeLearningSettingsRouteImport.update({
+    id: '/learning-settings',
+    path: '/learning-settings',
+    getParentRoute: () => ApiAuthMeRoute,
+  } as any)
 const ApiAuthMePasswordRoute = ApiAuthMePasswordRouteImport.update({
   id: '/password',
   path: '/password',
@@ -503,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/learn': typeof LearnRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/results': typeof ResultsRoute
+  '/revision': typeof RevisionRoute
   '/revision-notes': typeof RevisionNotesRoute
   '/study-guides': typeof StudyGuidesRoute
   '/support': typeof SupportRoute
@@ -557,6 +571,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/me/activity': typeof ApiAuthMeActivityRoute
   '/api/auth/me/email-preferences': typeof ApiAuthMeEmailPreferencesRoute
   '/api/auth/me/learning-progress': typeof ApiAuthMeLearningProgressRouteWithChildren
+  '/api/auth/me/learning-settings': typeof ApiAuthMeLearningSettingsRoute
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
@@ -581,6 +596,7 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof LeaderboardRoute
   '/privacy': typeof PrivacyRoute
   '/results': typeof ResultsRoute
+  '/revision': typeof RevisionRoute
   '/revision-notes': typeof RevisionNotesRoute
   '/study-guides': typeof StudyGuidesRoute
   '/support': typeof SupportRoute
@@ -635,6 +651,7 @@ export interface FileRoutesByTo {
   '/api/auth/me/activity': typeof ApiAuthMeActivityRoute
   '/api/auth/me/email-preferences': typeof ApiAuthMeEmailPreferencesRoute
   '/api/auth/me/learning-progress': typeof ApiAuthMeLearningProgressRouteWithChildren
+  '/api/auth/me/learning-settings': typeof ApiAuthMeLearningSettingsRoute
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
@@ -662,6 +679,7 @@ export interface FileRoutesById {
   '/learn': typeof LearnRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/results': typeof ResultsRoute
+  '/revision': typeof RevisionRoute
   '/revision-notes': typeof RevisionNotesRoute
   '/study-guides': typeof StudyGuidesRoute
   '/support': typeof SupportRoute
@@ -716,6 +734,7 @@ export interface FileRoutesById {
   '/api/auth/me/activity': typeof ApiAuthMeActivityRoute
   '/api/auth/me/email-preferences': typeof ApiAuthMeEmailPreferencesRoute
   '/api/auth/me/learning-progress': typeof ApiAuthMeLearningProgressRouteWithChildren
+  '/api/auth/me/learning-settings': typeof ApiAuthMeLearningSettingsRoute
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
@@ -743,6 +762,7 @@ export interface FileRouteTypes {
     | '/learn'
     | '/privacy'
     | '/results'
+    | '/revision'
     | '/revision-notes'
     | '/study-guides'
     | '/support'
@@ -797,6 +817,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/activity'
     | '/api/auth/me/email-preferences'
     | '/api/auth/me/learning-progress'
+    | '/api/auth/me/learning-settings'
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
@@ -821,6 +842,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/privacy'
     | '/results'
+    | '/revision'
     | '/revision-notes'
     | '/study-guides'
     | '/support'
@@ -875,6 +897,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/activity'
     | '/api/auth/me/email-preferences'
     | '/api/auth/me/learning-progress'
+    | '/api/auth/me/learning-settings'
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
@@ -901,6 +924,7 @@ export interface FileRouteTypes {
     | '/learn'
     | '/privacy'
     | '/results'
+    | '/revision'
     | '/revision-notes'
     | '/study-guides'
     | '/support'
@@ -955,6 +979,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/activity'
     | '/api/auth/me/email-preferences'
     | '/api/auth/me/learning-progress'
+    | '/api/auth/me/learning-settings'
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
@@ -982,6 +1007,7 @@ export interface RootRouteChildren {
   LearnRoute: typeof LearnRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ResultsRoute: typeof ResultsRoute
+  RevisionRoute: typeof RevisionRoute
   RevisionNotesRoute: typeof RevisionNotesRoute
   StudyGuidesRoute: typeof StudyGuidesRoute
   SupportRoute: typeof SupportRoute
@@ -1120,6 +1146,13 @@ declare module '@tanstack/react-router' {
       path: '/results'
       fullPath: '/results'
       preLoaderRoute: typeof ResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revision': {
+      id: '/revision'
+      path: '/revision'
+      fullPath: '/revision'
+      preLoaderRoute: typeof RevisionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/revision-notes': {
@@ -1500,6 +1533,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthMeLearningProgressRouteImport
       parentRoute: typeof ApiAuthMeRoute
     }
+    '/api/auth/me/learning-settings': {
+      id: '/api/auth/me/learning-settings'
+      path: '/learning-settings'
+      fullPath: '/api/auth/me/learning-settings'
+      preLoaderRoute: typeof ApiAuthMeLearningSettingsRouteImport
+      parentRoute: typeof ApiAuthMeRoute
+    }
     '/api/auth/me/password': {
       id: '/api/auth/me/password'
       path: '/password'
@@ -1760,6 +1800,7 @@ interface ApiAuthMeRouteChildren {
   ApiAuthMeActivityRoute: typeof ApiAuthMeActivityRoute
   ApiAuthMeEmailPreferencesRoute: typeof ApiAuthMeEmailPreferencesRoute
   ApiAuthMeLearningProgressRoute: typeof ApiAuthMeLearningProgressRouteWithChildren
+  ApiAuthMeLearningSettingsRoute: typeof ApiAuthMeLearningSettingsRoute
   ApiAuthMePasswordRoute: typeof ApiAuthMePasswordRoute
   ApiAuthMeProgressRoute: typeof ApiAuthMeProgressRouteWithChildren
   ApiAuthMePushDeviceRoute: typeof ApiAuthMePushDeviceRoute
@@ -1770,6 +1811,7 @@ const ApiAuthMeRouteChildren: ApiAuthMeRouteChildren = {
   ApiAuthMeActivityRoute: ApiAuthMeActivityRoute,
   ApiAuthMeEmailPreferencesRoute: ApiAuthMeEmailPreferencesRoute,
   ApiAuthMeLearningProgressRoute: ApiAuthMeLearningProgressRouteWithChildren,
+  ApiAuthMeLearningSettingsRoute: ApiAuthMeLearningSettingsRoute,
   ApiAuthMePasswordRoute: ApiAuthMePasswordRoute,
   ApiAuthMeProgressRoute: ApiAuthMeProgressRouteWithChildren,
   ApiAuthMePushDeviceRoute: ApiAuthMePushDeviceRoute,
@@ -1795,6 +1837,7 @@ const rootRouteChildren: RootRouteChildren = {
   LearnRoute: LearnRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ResultsRoute: ResultsRoute,
+  RevisionRoute: RevisionRoute,
   RevisionNotesRoute: RevisionNotesRoute,
   StudyGuidesRoute: StudyGuidesRoute,
   SupportRoute: SupportRoute,

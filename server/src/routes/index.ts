@@ -97,6 +97,7 @@ const routes: FastifyPluginAsync = async (app) => {
     authController.resetPassword,
   );
   app.get("/auth/me", authController.me);
+  app.put("/auth/me/language", authController.saveLanguagePreference);
   app.post("/auth/me/presence", authController.recordPresence);
   app.get("/auth/me/email-preferences", authController.getEmailPreferences);
   app.put("/auth/me/email-preferences", authController.saveEmailPreferences);
@@ -109,6 +110,8 @@ const routes: FastifyPluginAsync = async (app) => {
   app.patch("/auth/me", authController.updateMe);
   app.post("/auth/me/password", authController.changePassword);
   app.get("/auth/me/activity", authController.activity);
+  app.get("/auth/me/learning-settings", authController.getLearnerSettings);
+  app.put("/auth/me/learning-settings", authController.saveLearnerSettings);
   app.patch(
     "/auth/me/leaderboard/:quizId",
     authController.setLeaderboardVisibility,

@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Award, Bookmark, Flag, Loader2, ShieldCheck } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Share } from "@capacitor/share";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Bookmark,
+  Copy,
+  Flag,
+  Loader2,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { CountrySelect } from "@/components/CountrySelect";
 import {
   createFeedback,
@@ -39,6 +51,7 @@ import {
   prepareNativeQuizInterstitial,
 } from "@/lib/native-services";
 import { notifications } from "@/lib/notifications";
+import { webAppUrl } from "@/lib/share-links";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -120,6 +133,7 @@ function progressSaveKey(progress: SavedProgress): string {
     .join(",");
   return [
     progress.quizId,
+    progress.challengeId ?? "",
     progress.mode,
     progress.seed,
     progress.currentIndex,
@@ -132,10 +146,38 @@ function isRetryableSubmissionFailure(failure: unknown): boolean {
   return failure instanceof TypeError || /fetch|network|offline/i.test(String(failure));
 }
 
+function createChallengeId(): string {
+  const secureCrypto = globalThis.crypto;
+  if (!secureCrypto?.getRandomValues) {
+    throw new Error("Secure random number generation is unavailable.");
+  }
+  if (typeof secureCrypto.randomUUID === "function") return secureCrypto.randomUUID();
+  const bytes = secureCrypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+
+function validateChallengeId(candidate: string | undefined): string | undefined {
+  return candidate &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)
+    ? candidate
+    : undefined;
+}
+
+function challengeIdFromLocation(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return validateChallengeId(
+    new URLSearchParams(window.location.search).get("challengeId") ?? undefined,
+  );
+}
+
 function QuizPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
 
+  const [challengeId, setChallengeId] = useState<string | undefined>(challengeIdFromLocation);
   const [started, setStarted] = useState(false);
   const [playerName, setPlayerName] = useState("");
   const [attemptCountry, setAttemptCountry] = useState<CountryDialCode | null>(null);
@@ -161,6 +203,8 @@ function QuizPage() {
   const lastAccountSaveAt = useRef(0);
   const lastAccountSaveKey = useRef("");
   const [resumeState, setResume] = useState<SavedProgress | null>(null);
+  const [challengeCopied, setChallengeCopied] = useState(false);
+  const activeChallengeId = challengeId ?? resumeState?.challengeId;
 
   const { data: accountData, isLoading: accountLoading } = useQuery({
     queryKey: ["auth", "me"],
@@ -222,11 +266,13 @@ function QuizPage() {
       countryCode: attemptCountry?.iso ?? null,
       countryName: attemptCountry?.name ?? null,
       questionIds: questions.map((question) => question.id),
+      ...(activeChallengeId ? { challengeId: activeChallengeId } : {}),
       answers,
       timeSpentSeconds,
     };
     const pendingAttempt: Omit<StoredAttempt, "result"> = {
       visitorId: submissionPayload.visitorId,
+      ...(activeChallengeId ? { challengeId: activeChallengeId } : {}),
       quizId: quiz.id,
       quizTitle: quiz.title,
       quizDescription: quiz.description,
@@ -256,6 +302,7 @@ function QuizPage() {
         quizCategory: quiz.category,
         quizDifficulty: quiz.difficulty,
         levelName: quiz.levelName,
+        ...(activeChallengeId ? { challengeId: activeChallengeId } : {}),
         countryCode: result.countryCode ?? attemptCountry?.iso ?? null,
         countryName: result.countryName ?? attemptCountry?.name ?? null,
         timeLimitSeconds: quiz.timeLimitSeconds,
@@ -270,11 +317,13 @@ function QuizPage() {
         })),
         completedAt: new Date().toISOString(),
       });
-      clearProgress(quiz.id);
+      clearProgress(quiz.id, activeChallengeId);
       notifications.success("All done!", {
         description: `You scored ${result.percentage}%. Your result is ready to see.`,
       });
-      if (account?.id) await deleteAccountProgress(quiz.id).catch(() => undefined);
+      if (account?.id) {
+        await deleteAccountProgress(quiz.id, activeChallengeId).catch(() => undefined);
+      }
 
       await maybeShowNativeQuizInterstitial();
       void navigate({ to: "/results" });
@@ -299,7 +348,17 @@ function QuizPage() {
       });
       setSubmitting(false);
     }
-  }, [quiz, submitting, playerName, attemptCountry, answers, questions, account?.id, navigate]);
+  }, [
+    quiz,
+    submitting,
+    playerName,
+    attemptCountry,
+    answers,
+    questions,
+    activeChallengeId,
+    account?.id,
+    navigate,
+  ]);
 
   const openQuestionReport = () => {
     if (!current || reportedQuestions.includes(current.id)) return;
@@ -319,6 +378,7 @@ function QuizPage() {
     }
     setSendingQuestionReport(true);
     try {
+      const contact = account?.email ?? account?.phoneE164;
       await createFeedback({
         type: "bug",
         message: [
@@ -331,7 +391,7 @@ function QuizPage() {
         ]
           .filter(Boolean)
           .join("\n"),
-        contact: account?.email ?? account?.phoneE164 ?? undefined,
+        ...(contact ? { contact } : {}),
       });
       setReportedQuestions((previous) => [...previous, current.id]);
       setReportDialogOpen(false);
@@ -352,6 +412,7 @@ function QuizPage() {
     if (!quiz) return;
     const snapshot: SavedProgress = {
       quizId: quiz.id,
+      ...(activeChallengeId ? { challengeId: activeChallengeId } : {}),
       mode,
       seed,
       answers,
@@ -362,7 +423,7 @@ function QuizPage() {
     };
     saveProgress(snapshot);
     if (account?.id) await saveAccountProgress(snapshot);
-  }, [quiz, mode, seed, answers, flagged, index, elapsed, account?.id]);
+  }, [quiz, mode, seed, answers, flagged, index, elapsed, account?.id, activeChallengeId]);
 
   const handleSaveAndLeave = async () => {
     try {
@@ -387,6 +448,7 @@ function QuizPage() {
     if (!started || !quiz) return;
     const snapshot: SavedProgress = {
       quizId: quiz.id,
+      ...(activeChallengeId ? { challengeId: activeChallengeId } : {}),
       mode,
       seed,
       answers,
@@ -404,7 +466,7 @@ function QuizPage() {
     lastAccountSaveAt.current = now;
     lastAccountSaveKey.current = saveKey;
     void saveAccountProgress(snapshot).catch(() => undefined);
-  }, [started, quiz, mode, seed, answers, flagged, index, elapsed, account?.id]);
+  }, [started, quiz, mode, seed, answers, flagged, index, elapsed, account?.id, activeChallengeId]);
 
   useEffect(() => {
     if (!started) return;
@@ -419,7 +481,7 @@ function QuizPage() {
   // Look for a resumable attempt locally and in the signed-in account.
   useEffect(() => {
     let active = true;
-    const local = loadProgress(id);
+    const local = loadProgress(id, challengeId);
     setResume(local);
     if (!account?.id) {
       return () => {
@@ -427,7 +489,7 @@ function QuizPage() {
       };
     }
 
-    void getAccountProgress(id)
+    void getAccountProgress(id, challengeId)
       .then(({ progress }) => {
         if (!active) return;
         const best = chooseBestProgress(local, progress);
@@ -438,7 +500,7 @@ function QuizPage() {
     return () => {
       active = false;
     };
-  }, [account?.id, id]);
+  }, [account?.id, id, challengeId]);
 
   const beginQuiz = (selectedMode: Mode) => {
     if (isCertificateMode(selectedMode) && !account?.id) {
@@ -447,8 +509,8 @@ function QuizPage() {
     }
     setCertificatePromptMode(null);
     const savedName = playerName.trim() || account?.displayName || "Anonymous";
-    setMode(selectedMode);
-    setSeed(Date.now().toString(36));
+    setMode(activeChallengeId ? 10 : selectedMode);
+    setSeed(activeChallengeId ?? Date.now().toString(36));
     setAnswers({});
     setFlagged([]);
     setIndex(0);
@@ -481,7 +543,7 @@ function QuizPage() {
   };
 
   const savedProgress = resumeState;
-  const quizModes: { value: Mode; title: string; copy: string }[] = [
+  const availableQuizModes: { value: Mode; title: string; copy: string }[] = [
     {
       value: 10,
       title: "Quick practice",
@@ -531,6 +593,53 @@ function QuizPage() {
                 : "All available questions for focused practice.",
     },
   ];
+  const quizModes = activeChallengeId
+    ? availableQuizModes.filter((option) => option.value === 10)
+    : availableQuizModes;
+
+  const createChallenge = () => {
+    try {
+      const newChallengeId = createChallengeId();
+      const url = new URL(window.location.href);
+      url.searchParams.set("challengeId", newChallengeId);
+      window.history.replaceState(window.history.state, "", url);
+      setChallengeId(newChallengeId);
+    } catch (failure) {
+      notifications.error("We couldn’t create a challenge", {
+        description: failure instanceof Error ? failure.message : "Please try again.",
+      });
+    }
+  };
+
+  const shareChallengeLink = async () => {
+    if (!activeChallengeId) return;
+    const link = webAppUrl(`/quizzes/${encodeURIComponent(id)}?challengeId=${activeChallengeId}`);
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({
+          title: "Join my Quitech challenge",
+          text: "Take the same 10-question round and compare scores with me.",
+          url: link,
+          dialogTitle: "Invite friends to your challenge",
+        });
+      } else if (navigator.share) {
+        await navigator.share({
+          title: "Join my Quitech challenge",
+          text: "Take the same 10-question round and compare scores with me.",
+          url: link,
+        });
+      } else {
+        await navigator.clipboard.writeText(link);
+        setChallengeCopied(true);
+        window.setTimeout(() => setChallengeCopied(false), 2000);
+      }
+    } catch (failure) {
+      if (failure instanceof DOMException && failure.name === "AbortError") return;
+      notifications.error("We couldn’t share the challenge link", {
+        description: failure instanceof Error ? failure.message : "Please try copying it again.",
+      });
+    }
+  };
 
   if (!started) {
     return (
@@ -584,6 +693,37 @@ function QuizPage() {
           </div>
 
           <p className="mt-6 text-sm font-medium text-foreground">Choose how you want to take it</p>
+          {activeChallengeId ? (
+            <section className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-start gap-3">
+                <Users className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">Friend challenge</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Everyone gets the same 10-question round. Your score will appear on this
+                    challenge’s leaderboard.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void shareChallengeLink()}
+                    className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                  >
+                    <Copy className="h-4 w-4" />
+                    {challengeCopied ? "Challenge link copied" : "Share invite link"}
+                  </button>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <button
+              type="button"
+              onClick={createChallenge}
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+            >
+              <Users className="h-4 w-4" />
+              Create a 10-question friend challenge
+            </button>
+          )}
           <div className="mt-3 grid gap-3">
             {quizModes.map((option) => (
               <button
@@ -673,7 +813,7 @@ function QuizPage() {
             </section>
           )}
 
-          {savedProgress && (
+          {savedProgress && !challengeId && (
             <div className="mt-4 rounded-lg border border-primary/40 bg-primary/5 p-4">
               <p className="text-sm font-medium text-primary">
                 You have an unfinished attempt - {Object.keys(savedProgress.answers).length}{" "}

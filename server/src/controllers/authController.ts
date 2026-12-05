@@ -7,6 +7,7 @@ import { OAuth2Client } from "google-auth-library";
 import * as certificateModel from "../models/certificateModel.js";
 import * as leaderboardModel from "../models/leaderboardModel.js";
 import * as progressModel from "../models/progressModel.js";
+import * as learnerSettingsModel from "../models/learnerSettingsModel.js";
 import * as quizModel from "../models/quizModel.js";
 import * as auth from "../services/authService.js";
 import type { User } from "../services/authService.js";
@@ -37,6 +38,7 @@ import {
 } from "../services/pushService.js";
 import * as emailNotificationModel from "../models/emailNotificationModel.js";
 import { appUrl } from "../email/layout.js";
+import { supportedLanguages } from "../language.js";
 
 const optionalEmail = z.preprocess(
   (value) =>
@@ -92,6 +94,7 @@ const pushNotificationSchema = z.object({
 
 const progressSchema = z.object({
   mode: z.union([z.literal("full"), z.number().int().min(1).max(500)]),
+  challengeId: z.string().uuid().optional(),
   seed: z.string().max(80),
   answers: z
     .record(z.string().max(120), z.number().int().min(0).max(20))
@@ -127,6 +130,9 @@ const appUpdateSettingsSchema = z.object({
 
 const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(80),
+});
+const languagePreferenceSchema = z.object({
+  language: z.enum(supportedLanguages),
 });
 
 const adminUserUpdateSchema = z.object({
@@ -170,6 +176,27 @@ const adminEmailSchema = z.object({
 });
 const emailProviderSchema = z.object({
   provider: z.enum(["smtp", "resend"]),
+});
+const revisionQuestionSchema = z
+  .object({
+    quizId: z.string().min(1).max(120),
+    quizTitle: z.string().min(1).max(200),
+    questionId: z.string().min(1).max(120),
+    text: z.string().min(1).max(2000),
+    options: z.array(z.string().min(1).max(300)).min(2).max(8),
+    correctOptionIndex: z.number().int().min(0).max(19),
+    explanation: z.string().max(2000),
+    dueAt: z.string().datetime(),
+    intervalDays: z.number().int().min(0).max(365),
+    reviewCount: z.number().int().min(0).max(1000),
+  })
+  .refine((question) => question.correctOptionIndex < question.options.length, {
+    message: "Correct option must exist in the options list",
+    path: ["correctOptionIndex"],
+  });
+const learnerSettingsSchema = z.object({
+  weeklyGoal: z.number().int().min(1).max(7),
+  reviewQueue: z.array(revisionQuestionSchema).max(100),
 });
 
 async function requireUser(
@@ -655,6 +682,26 @@ export async function me(
   reply.send({ user });
 }
 
+export async function saveLanguagePreference(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const parsed = languagePreferenceSchema.safeParse(request.body);
+  if (!parsed.success) {
+    reply.code(400).send({ error: "Choose a supported language" });
+    return;
+  }
+  const user = await auth.updatePreferredLanguage(
+    readSessionToken(request),
+    parsed.data.language,
+  );
+  if (!user) {
+    reply.code(401).send({ error: "Sign in to save your language preference" });
+    return;
+  }
+  reply.header("cache-control", "no-store").send({ user });
+}
+
 export async function recordPresence(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -1092,6 +1139,39 @@ export async function activity(
   reply.send({ history, certificates });
 }
 
+export async function getLearnerSettings(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const user = await requireUser(
+    request,
+    reply,
+    "Sign in to load your learning settings",
+  );
+  if (!user) return;
+  reply.send({ settings: await learnerSettingsModel.get(user.id) });
+}
+
+export async function saveLearnerSettings(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const user = await requireUser(
+    request,
+    reply,
+    "Sign in to sync your learning settings",
+  );
+  if (!user) return;
+  const parsed = learnerSettingsSchema.safeParse(request.body);
+  if (!parsed.success) {
+    reply.code(400).send({ error: "Invalid learning settings" });
+    return;
+  }
+  reply.send({
+    settings: await learnerSettingsModel.save(user.id, parsed.data),
+  });
+}
+
 export async function setLeaderboardVisibility(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -1133,11 +1213,22 @@ export async function getProgress(
   if (!user) return;
   const params = request.params as { quizId?: string };
   const quizId = params.quizId?.trim();
+  const query = request.query as { challengeId?: string };
+  const challengeId = query.challengeId;
   if (!quizId) {
     reply.code(400).send({ error: "Quiz id is required" });
     return;
   }
-  reply.send({ progress: await progressModel.find(user.id, quizId) });
+  if (
+    challengeId &&
+    !z.string().uuid().safeParse(challengeId).success
+  ) {
+    reply.code(400).send({ error: "Invalid challenge id" });
+    return;
+  }
+  reply.send({
+    progress: await progressModel.find(user.id, quizId, challengeId),
+  });
 }
 
 export async function listProgress(
@@ -1168,6 +1259,7 @@ export async function saveProgress(
   }
   const progress = await progressModel.save(user.id, {
     quizId,
+    challengeId: parsed.data.challengeId,
     mode: parsed.data.mode,
     seed: parsed.data.seed,
     answers: parsed.data.answers,
@@ -1224,11 +1316,20 @@ export async function deleteProgress(
   if (!user) return;
   const params = request.params as { quizId?: string };
   const quizId = params.quizId?.trim();
+  const query = request.query as { challengeId?: string };
+  const challengeId = query.challengeId;
   if (!quizId) {
     reply.code(400).send({ error: "Quiz id is required" });
     return;
   }
-  await progressModel.remove(user.id, quizId);
+  if (
+    challengeId &&
+    !z.string().uuid().safeParse(challengeId).success
+  ) {
+    reply.code(400).send({ error: "Invalid challenge id" });
+    return;
+  }
+  await progressModel.remove(user.id, quizId, challengeId);
   await emailNotificationModel.cancelEmailJob(
     `unfinished:${user.id}:${quizId}`,
   );

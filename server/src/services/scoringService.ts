@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { findQuiz, PASS_MARK } from "../models/quizModel.js";
 import * as leaderboardModel from "../models/leaderboardModel.js";
 import * as certificateModel from "../models/certificateModel.js";
+import * as learnerSettingsModel from "../models/learnerSettingsModel.js";
 import {
   certificateTierForQuestionCount,
   isCertificateRunEligible,
@@ -294,6 +295,7 @@ export async function scoreSubmission(
     levelName: quiz.levelName,
     userId: user?.id ?? null,
     visitorId,
+    challengeId: payload.challengeId ?? null,
     countryCode,
     countryName,
     leaderboardVisible: payload.showOnLeaderboard !== false,
@@ -352,11 +354,22 @@ export async function scoreSubmission(
   const leaderboardRank = leaderboardResult
     ? await leaderboardModel.rankOf(leaderboardResult.entry.id, {
         quizId: quiz.id,
+        challengeId: payload.challengeId,
       })
     : 0;
   const totalEntries = leaderboardResult
-    ? await leaderboardModel.count({ quizId: quiz.id })
+    ? await leaderboardModel.count({
+        quizId: quiz.id,
+        challengeId: payload.challengeId,
+      })
     : 0;
+  if (user) {
+    await learnerSettingsModel
+      .recordWeeklyCompletion(user.id)
+      .catch((error: unknown) =>
+        console.warn("Could not update weekly learning goal", error),
+      );
+  }
 
   if (user) {
     await cancelPushNotification(`unfinished:${user.id}:${quiz.id}`).catch(

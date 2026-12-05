@@ -17,8 +17,22 @@ export interface AccountUser {
   email: string | null;
   phoneE164: string | null;
   displayName: string;
+  preferredLanguage: "en" | "sw" | "fr" | "es" | "pt" | null;
   role: "user" | "admin";
   mustChangePassword: boolean;
+}
+
+export async function getLearnerSettings(): Promise<{ settings: LearnerSettings }> {
+  return fetchJson<{ settings: LearnerSettings }>("/auth/me/learning-settings");
+}
+
+export async function saveLearnerSettings(
+  settings: Pick<LearnerSettings, "weeklyGoal" | "reviewQueue">,
+): Promise<{ settings: LearnerSettings }> {
+  return fetchJson<{ settings: LearnerSettings }>("/auth/me/learning-settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  });
 }
 
 export interface HealthStatus {
@@ -166,6 +180,25 @@ export interface AdminAnalytics {
 export interface AccountProgress extends SavedProgress {
   version: number;
   deviceLabel: string | null;
+}
+
+export interface RevisionQuestion {
+  quizId: string;
+  quizTitle: string;
+  questionId: string;
+  text: string;
+  options: string[];
+  correctOptionIndex: number;
+  explanation: string;
+  dueAt: string;
+  intervalDays: number;
+  reviewCount: number;
+}
+
+export interface LearnerSettings {
+  weeklyGoal: number;
+  weeklyCompleted: number;
+  reviewQueue: RevisionQuestion[];
 }
 
 export interface CatalogueDraftPayload {
@@ -386,6 +419,7 @@ export async function submitAnswers(payload: {
   questionIds?: string[];
   answers: Record<string, number>;
   timeSpentSeconds: number;
+  challengeId?: string;
 }): Promise<{ result: AnswerResult }> {
   return fetchJson<{ result: AnswerResult }>("/submit", {
     method: "POST",
@@ -397,6 +431,7 @@ export async function getLeaderboard(filters?: {
   quizId?: string;
   levelId?: string;
   countryCode?: string;
+  challengeId?: string;
 }): Promise<{
   leaderboard: LeaderboardEntry[];
 }> {
@@ -404,6 +439,7 @@ export async function getLeaderboard(filters?: {
   if (filters?.quizId) params.set("quizId", filters.quizId);
   if (filters?.levelId) params.set("levelId", filters.levelId);
   if (filters?.countryCode) params.set("countryCode", filters.countryCode);
+  if (filters?.challengeId) params.set("challengeId", filters.challengeId);
   const query = params.toString();
   return fetchJson<{ leaderboard: LeaderboardEntry[] }>(`/leaderboard${query ? `?${query}` : ""}`);
 }
@@ -485,6 +521,15 @@ export async function getCurrentUser(): Promise<{ user: AccountUser | null }> {
   return fetchJson<{ user: AccountUser | null }>("/auth/me");
 }
 
+export async function saveLanguagePreference(
+  language: Exclude<AccountUser["preferredLanguage"], null>,
+): Promise<{ user: AccountUser }> {
+  return fetchJson<{ user: AccountUser }>("/auth/me/language", {
+    method: "PUT",
+    body: JSON.stringify({ language }),
+  });
+}
+
 export async function updatePresence(): Promise<void> {
   await fetchJson<{ ok: true }>("/auth/me/presence", { method: "POST" });
 }
@@ -528,9 +573,13 @@ export async function setLeaderboardVisibility(
 
 export async function getAccountProgress(
   quizId: string,
+  challengeId?: string,
 ): Promise<{ progress: AccountProgress | null }> {
+  const params = new URLSearchParams();
+  if (challengeId) params.set("challengeId", challengeId);
+  const query = params.toString();
   return fetchJson<{ progress: AccountProgress | null }>(
-    `/auth/me/progress/${encodeURIComponent(quizId)}`,
+    `/auth/me/progress/${encodeURIComponent(quizId)}${query ? `?${query}` : ""}`,
   );
 }
 
@@ -550,10 +599,14 @@ export async function saveAccountProgress(
   );
 }
 
-export async function deleteAccountProgress(quizId: string): Promise<void> {
-  await fetchJson<{ ok: true }>(`/auth/me/progress/${encodeURIComponent(quizId)}`, {
-    method: "DELETE",
-  });
+export async function deleteAccountProgress(quizId: string, challengeId?: string): Promise<void> {
+  const params = new URLSearchParams();
+  if (challengeId) params.set("challengeId", challengeId);
+  const query = params.toString();
+  await fetchJson<{ ok: true }>(
+    `/auth/me/progress/${encodeURIComponent(quizId)}${query ? `?${query}` : ""}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function registerAccount(payload: {

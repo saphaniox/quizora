@@ -40,6 +40,7 @@ const answerSchema = z
     answers: z
       .record(z.string().max(120), z.number().int().min(0).max(20))
       .refine((answers) => Object.keys(answers).length <= 500, "Too many answers"),
+    challengeId: z.string().uuid().optional(),
     timeSpentSeconds: z
       .number()
       .int()
@@ -78,13 +79,18 @@ export function submitAnswers(payload: unknown): ControllerResult {
   return { status: 200, body: { result } };
 }
 
-export function getLeaderboard(quizId?: string | null, levelId?: string | null): ControllerResult {
+export function getLeaderboard(
+  quizId?: string | null,
+  levelId?: string | null,
+  challengeId?: string | null,
+): ControllerResult {
   return {
     status: 200,
     body: {
       leaderboard: leaderboardModel.list({
         quizId: quizId ?? undefined,
         levelId: levelId ?? undefined,
+        challengeId: challengeId ?? undefined,
         limit: 100,
       }),
     },

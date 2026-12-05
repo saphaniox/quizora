@@ -250,8 +250,8 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
   },
   {
     id: "popular-topics",
-    name: "Popular Topics",
-    tagline: "Take on the subjects people love most, from football to gaming.",
+    name: "Football & Fan Favourites",
+    tagline: "Football, gaming, and the topics fans love.",
     ageRange: "Ages 13+",
     order: 5,
     sections: popularTopicSections,

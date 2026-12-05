@@ -87,14 +87,21 @@ try {
                     title: localSection.title,
                     description: localSection.description,
                   }
-                : {}),
+                : level.id === "popular-topics"
+                  ? { levelName: localSection.levelName }
+                  : {}),
             }
           : {}),
         questionCount: localCounts.get(section.id) ?? section.questionCount,
       };
     });
+    const localLevel =
+      level.id === "popular-topics"
+        ? localLevels.find((candidate) => candidate.id === level.id)
+        : undefined;
     return {
       ...level,
+      ...(localLevel ? { name: localLevel.name, tagline: localLevel.tagline } : {}),
       questionCount: sections.reduce((count, section) => count + section.questionCount, 0),
       sections,
     };

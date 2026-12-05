@@ -130,4 +130,7 @@ export interface LeaderboardEntry {
   percentage: number;
   timeSpentSeconds: number;
   completedAt: string;
+  visitorId?: string | null;
+  leaderboardVisible?: boolean;
+  challengeId?: string | null;
 }

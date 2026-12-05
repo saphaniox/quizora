@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Capacitor } from "@capacitor/core";
+import { Share } from "@capacitor/share";
 import { Award, RotateCcw, Share2, Trophy } from "lucide-react";
 import { ScoreRing } from "@/components/ScoreRing";
 import { QuestionCard } from "@/components/QuestionCard";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
-import { getLeaderboard } from "@/lib/api";
+import { getCurrentUser, getLeaderboard, getLearnerSettings, saveLearnerSettings } from "@/lib/api";
 import { loadAttempt, type StoredAttempt } from "@/lib/attempt-store";
 import { countryFlag } from "@/lib/countries";
 import { appLinksText, webAppUrl } from "@/lib/share-links";
 import { certificateTierLabel, getCertificateTier } from "@/lib/certificate-awards";
+import { shareResultCard } from "@/lib/result-card";
+import { notifications } from "@/lib/notifications";
 
 export const Route = createFileRoute("/results")({
   ssr: false,
@@ -37,6 +41,8 @@ function ResultsPage() {
   const [attempt, setAttempt] = useState<StoredAttempt | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [sharingCard, setSharingCard] = useState(false);
+  const importedAttemptKey = useRef("");
 
   useEffect(() => {
     setAttempt(loadAttempt());
@@ -44,9 +50,22 @@ function ResultsPage() {
   }, []);
 
   const { data: leaderboardData } = useQuery({
-    queryKey: ["leaderboard", attempt?.quizId ?? "none"],
-    queryFn: () => getLeaderboard(attempt ? { quizId: attempt.quizId } : undefined),
+    queryKey: ["leaderboard", attempt?.quizId ?? "none", attempt?.challengeId ?? "global"],
+    queryFn: () =>
+      getLeaderboard(
+        attempt
+          ? {
+              quizId: attempt.quizId,
+              ...(attempt.challengeId ? { challengeId: attempt.challengeId } : {}),
+            }
+          : undefined,
+      ),
     enabled: Boolean(attempt),
+  });
+  const accountQuery = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: () => getCurrentUser(),
+    retry: false,
   });
 
   const topEntries = useMemo(
@@ -58,27 +77,119 @@ function ResultsPage() {
     if (loaded && !attempt) void navigate({ to: "/" });
   }, [loaded, attempt, navigate]);
 
+  useEffect(() => {
+    const userId = accountQuery.data?.user?.id;
+    if (!attempt || !userId) return;
+    const attemptKey = `${attempt.quizId}:${attempt.completedAt}`;
+    if (importedAttemptKey.current === attemptKey) return;
+    importedAttemptKey.current = attemptKey;
+    const missedQuestions = attempt.questions
+      .filter((question) => attempt.result.correctAnswers[question.id] !== true)
+      .map((question) => ({
+        quizId: attempt.quizId,
+        quizTitle: attempt.quizTitle,
+        questionId: question.id,
+        text: question.text,
+        options: question.options,
+        correctOptionIndex: attempt.result.correctOptionIndices[question.id] ?? 0,
+        explanation: attempt.result.explanations[question.id] ?? "",
+        dueAt: new Date().toISOString(),
+        intervalDays: 0,
+        reviewCount: 0,
+      }));
+    if (missedQuestions.length === 0) return;
+
+    void getLearnerSettings()
+      .then(({ settings }) => {
+        const merged = new Map(
+          settings.reviewQueue.map((question) => [
+            `${question.quizId}:${question.questionId}`,
+            question,
+          ]),
+        );
+        for (const question of missedQuestions) {
+          merged.set(`${question.quizId}:${question.questionId}`, question);
+        }
+        const reviewQueue = [...merged.values()]
+          .sort((left, right) => left.dueAt.localeCompare(right.dueAt))
+          .slice(0, 100);
+        return saveLearnerSettings({ weeklyGoal: settings.weeklyGoal, reviewQueue });
+      })
+      .then(() => undefined)
+      .catch((failure: unknown) => {
+        notifications.error("We couldn’t sync questions for revision", {
+          description: failure instanceof Error ? failure.message : "Please check your connection.",
+        });
+      });
+  }, [attempt, accountQuery.data?.user?.id]);
+
   if (!attempt) return null;
 
   const { result } = attempt;
   const certificate = result.certificate;
   const leaderboardBestPercentage = result.leaderboardBestPercentage ?? result.percentage;
   const leaderboardImproved = result.leaderboardImproved !== false;
-  const shareUrl = webAppUrl(`/quizzes/${attempt.quizId}`);
+  const shareUrl = webAppUrl(
+    `/quizzes/${encodeURIComponent(attempt.quizId)}${
+      attempt.challengeId ? `?challengeId=${attempt.challengeId}` : ""
+    }`,
+  );
   const certificateUrl = certificate ? webAppUrl(`/certificate/${certificate.code}`) : shareUrl;
 
   const share = async () => {
-    const text = `I scored ${result.percentage}% on ${attempt.quizTitle} (${attempt.levelName}) on Quitech!\n\n${certificate ? `View the certificate: ${certificateUrl}` : `Try it yourself: ${shareUrl}`}\n\n${appLinksText()}`;
+    const text = `I scored ${result.percentage}% on ${attempt.quizTitle} (${attempt.levelName}) on Quitech!\n\n${attempt.challengeId ? `Join my 10-question friend challenge: ${shareUrl}` : certificate ? `View the certificate: ${certificateUrl}` : `Try it yourself: ${shareUrl}`}\n\n${appLinksText()}`;
     try {
-      if (navigator.share)
-        await navigator.share({ title: "My Quitech result", text, url: certificateUrl });
+      if (Capacitor.isNativePlatform())
+        await Share.share({
+          title: "My Quitech result",
+          text,
+          url: attempt.challengeId ? shareUrl : certificateUrl,
+        });
+      else if (navigator.share)
+        await navigator.share({
+          title: "My Quitech result",
+          text,
+          url: attempt.challengeId ? shareUrl : certificateUrl,
+        });
       else {
         await navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }
-    } catch {
-      /* user dismissed the share sheet */
+    } catch (failure) {
+      if (failure instanceof DOMException && failure.name === "AbortError") return;
+      notifications.error("We couldn’t share your result", {
+        description: failure instanceof Error ? failure.message : "Please try copying it again.",
+      });
+    }
+  };
+
+  const shareCard = async () => {
+    setSharingCard(true);
+    try {
+      const outcome = await shareResultCard({
+        quizTitle: attempt.quizTitle,
+        category: attempt.quizCategory,
+        levelName: attempt.levelName,
+        difficulty: attempt.quizDifficulty,
+        percentage: result.percentage,
+        score: result.score,
+        maxScore: result.maxScore,
+        shareUrl,
+      });
+      if (outcome === "downloaded") {
+        notifications.success("Your score card is ready", {
+          description: "The image was downloaded without including your name.",
+        });
+      }
+    } catch (failure) {
+      if (failure instanceof DOMException && failure.name === "AbortError") return;
+      notifications.error("We couldn’t share your score card", {
+        description:
+          failure instanceof Error ? failure.message : "Please try again in a little while.",
+      });
+    } finally {
+      setSharingCard(false);
     }
   };
 
@@ -88,7 +199,7 @@ function ResultsPage() {
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {attempt.levelName}
+              {attempt.quizCategory} · {attempt.levelName} · {attempt.quizDifficulty}
             </p>
             <h1 className="mt-1 wrap-break-word text-2xl font-semibold tracking-tight text-card-foreground">
               {attempt.quizTitle}
@@ -128,6 +239,15 @@ function ResultsPage() {
             className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
           >
             <Share2 className="h-4 w-4" /> {copied ? "Copied!" : "Share result"}
+          </button>
+          <button
+            type="button"
+            disabled={sharingCard}
+            onClick={() => void shareCard()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50 sm:py-2"
+          >
+            <Share2 className="h-4 w-4" />
+            {sharingCard ? "Preparing card…" : "Share score card"}
           </button>
           <Link
             to="/leaderboard"
@@ -197,7 +317,7 @@ function ResultsPage() {
       {topEntries.length > 0 && (
         <div className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Top scores here
+            {attempt.challengeId ? "Friend challenge leaderboard" : "Top scores here"}
           </h2>
           <ol className="mt-3 space-y-2">
             {topEntries.map((entry, position) => (

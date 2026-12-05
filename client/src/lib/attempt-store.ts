@@ -32,6 +32,7 @@ export interface StoredAttempt {
   countryCode?: string | null;
   countryName?: string | null;
   visitorId?: string | null;
+  challengeId?: string;
   leaderboardVisible?: boolean;
   timeLimitSeconds: number;
   playerName: string;
@@ -51,6 +52,7 @@ export interface PendingSubmission {
     countryCode?: string | null;
     countryName?: string | null;
     showOnLeaderboard?: boolean;
+    challengeId?: string;
     questionIds?: string[];
     answers: Record<string, number>;
     timeSpentSeconds: number;
@@ -71,6 +73,7 @@ export interface HistoryItem {
   timeSpentSeconds: number;
   completedAt: string;
   certificateCode?: string;
+  leaderboardVisible?: boolean;
 }
 
 const browser = () => typeof window !== "undefined";
@@ -228,6 +231,7 @@ export function getVisitorId(): string {
 
 export interface SavedProgress {
   quizId: string;
+  challengeId?: string;
   mode: number | "full";
   seed: string;
   answers: Record<string, number>;
@@ -237,12 +241,26 @@ export interface SavedProgress {
   savedAt: string;
 }
 
-export function saveProgress(progress: SavedProgress): void {
-  write(`${PROGRESS_PREFIX}${progress.quizId}`, progress);
+function progressStorageKey(quizId: string, challengeId?: string): string {
+  return `${PROGRESS_PREFIX}${quizId}${challengeId ? `:${challengeId}` : ""}`;
 }
 
-export function loadProgress(quizId: string): SavedProgress | null {
-  return read<SavedProgress | null>(`${PROGRESS_PREFIX}${quizId}`, null);
+export function saveProgress(progress: SavedProgress): void {
+  write(progressStorageKey(progress.quizId, progress.challengeId), progress);
+}
+
+export function loadProgress(quizId: string, challengeId?: string): SavedProgress | null {
+  const scopedKey = progressStorageKey(quizId, challengeId);
+  const scoped = read<SavedProgress | null>(scopedKey, null);
+  if (scoped) return scoped;
+
+  const legacy = read<SavedProgress | null>(progressStorageKey(quizId), null);
+  if ((legacy?.challengeId ?? undefined) !== challengeId) return null;
+  if (challengeId && legacy) {
+    write(scopedKey, legacy);
+    localStorage.removeItem(progressStorageKey(quizId));
+  }
+  return legacy;
 }
 
 export function loadAllProgress(): SavedProgress[] {
@@ -257,8 +275,15 @@ export function loadAllProgress(): SavedProgress[] {
   return progress.sort((left, right) => right.savedAt.localeCompare(left.savedAt));
 }
 
-export function clearProgress(quizId: string): void {
-  if (browser()) localStorage.removeItem(`${PROGRESS_PREFIX}${quizId}`);
+export function clearProgress(quizId: string, challengeId?: string): void {
+  if (!browser()) return;
+  localStorage.removeItem(progressStorageKey(quizId, challengeId));
+  if (challengeId) {
+    const legacy = read<SavedProgress | null>(progressStorageKey(quizId), null);
+    if (legacy?.challengeId === challengeId) {
+      localStorage.removeItem(progressStorageKey(quizId));
+    }
+  }
 }
 
 export function loadBookmarkedQuizIds(): string[] {

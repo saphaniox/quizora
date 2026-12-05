@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
   Sparkles,
@@ -19,13 +19,24 @@ import {
   UserPlus,
   CalendarDays,
   BookOpenCheck,
+  ArrowRight,
+  RotateCcw,
+  Target,
 } from "lucide-react";
-import { getCurrentUser, getLevels } from "@/lib/api";
+import {
+  getAccountProgressList,
+  getCurrentUser,
+  getLearnerSettings,
+  getLevels,
+  getMyActivity,
+  saveLearnerSettings,
+} from "@/lib/api";
 import { QuizCard } from "@/components/QuizCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { cn } from "@/lib/utils";
 import { offlineCatalogue } from "@/lib/offline-catalogue";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
+import { notifications } from "@/lib/notifications";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,7 +45,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Quitech helps learners 13+ challenge themselves, build knowledge, and earn verifiable certificates across academic, career, and popular topics.",
+          "Quitech helps learners 13+ challenge themselves, build knowledge, and earn verifiable certificates across academic subjects, career skills, football, and other fan favourites.",
       },
       { property: "og:title", content: "Quitech: Learn, Challenge & Progress" },
       {
@@ -59,6 +70,7 @@ const practiceNotes = [
 ] as const;
 
 function HomePage() {
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["levels"],
     queryFn: () => getLevels(),
@@ -74,12 +86,56 @@ function HomePage() {
   const levels = useMemo(() => data?.levels ?? [], [data]);
   const user = accountData?.user ?? null;
   const showAuthActions = !accountLoading && !user;
+  const accountProgress = useQuery({
+    queryKey: ["account-progress"],
+    queryFn: () => getAccountProgressList(),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const accountActivity = useQuery({
+    queryKey: ["account-activity"],
+    queryFn: () => getMyActivity(),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const learnerSettings = useQuery({
+    queryKey: ["learner-settings"],
+    queryFn: () => getLearnerSettings(),
+    enabled: Boolean(user),
+    retry: false,
+  });
   const [activeLevel, setActiveLevel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const quizSectionRef = useRef<HTMLDivElement>(null);
 
   const currentLevelId = activeLevel ?? levels[0]?.id ?? null;
   const currentLevel = levels.find((level) => level.id === currentLevelId);
+  const savedQuiz = accountProgress.data?.progress
+    .slice()
+    .sort((left, right) => right.savedAt.localeCompare(left.savedAt))[0];
+  const dueReviewCount =
+    learnerSettings.data?.settings.reviewQueue.filter(
+      (item) => new Date(item.dueAt).getTime() <= Date.now(),
+    ).length ?? 0;
+  const recentQuiz = accountActivity.data?.history[0];
+  const firstQuiz = levels[0]?.sections[0];
+
+  const changeWeeklyGoal = async (weeklyGoal: number) => {
+    const settings = learnerSettings.data?.settings;
+    if (!settings) return;
+    try {
+      const { settings: updated } = await saveLearnerSettings({
+        weeklyGoal,
+        reviewQueue: settings.reviewQueue,
+      });
+      queryClient.setQueryData(["learner-settings"], { settings: updated });
+    } catch (failure) {
+      notifications.error("We couldn’t update your weekly goal", {
+        description:
+          failure instanceof Error ? failure.message : "Please try again in a little while.",
+      });
+    }
+  };
 
   const categoryIcons = [BookOpen, GraduationCap, Globe2, Award, Trophy, Gamepad2];
 
@@ -180,6 +236,131 @@ function HomePage() {
         </div>
       </section>
 
+      {user && (
+        <section className="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
+          <div className="rounded-lg border border-primary/25 bg-primary/5 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              A good next step
+            </p>
+            <h2 className="mt-2 text-xl font-semibold text-foreground">
+              {savedQuiz
+                ? "Pick up where you left off"
+                : dueReviewCount
+                  ? "Strengthen what you missed"
+                  : recentQuiz
+                    ? "Build on your last quiz"
+                    : "Choose your first practice"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {savedQuiz
+                ? "Your unfinished quiz is saved to your account."
+                : dueReviewCount
+                  ? `${dueReviewCount} question${dueReviewCount === 1 ? "" : "s"} ready for review.`
+                  : recentQuiz
+                    ? `Continue practising ${recentQuiz.quizTitle}.`
+                    : "A short round is an easy way to get started."}
+            </p>
+            {savedQuiz ? (
+              <a
+                href={`/quizzes/${encodeURIComponent(savedQuiz.quizId)}${
+                  savedQuiz.challengeId
+                    ? `?challengeId=${encodeURIComponent(savedQuiz.challengeId)}`
+                    : ""
+                }`}
+                className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Resume quiz <ArrowRight className="h-4 w-4" />
+              </a>
+            ) : dueReviewCount ? (
+              <Link
+                to="/revision"
+                className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Review now <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : recentQuiz ? (
+              <Link
+                to="/quizzes/$id"
+                params={{ id: recentQuiz.quizId }}
+                className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Practise again <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : firstQuiz ? (
+              <Link
+                to="/quizzes/$id"
+                params={{ id: firstQuiz.id }}
+                className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Start a quick round <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : null}
+          </div>
+
+          <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" />
+              <h2 className="font-semibold text-foreground">Weekly goal</h2>
+            </div>
+            {learnerSettings.data ? (
+              <>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {learnerSettings.data.settings.weeklyCompleted} of{" "}
+                  {learnerSettings.data.settings.weeklyGoal} quizzes completed this week
+                </p>
+                <div
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"
+                  role="progressbar"
+                  aria-label="Weekly quiz goal progress"
+                  aria-valuemin={0}
+                  aria-valuemax={learnerSettings.data.settings.weeklyGoal}
+                  aria-valuenow={Math.min(
+                    learnerSettings.data.settings.weeklyCompleted,
+                    learnerSettings.data.settings.weeklyGoal,
+                  )}
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width]"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (learnerSettings.data.settings.weeklyCompleted /
+                          learnerSettings.data.settings.weeklyGoal) *
+                          100,
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2" aria-label="Set weekly quiz goal">
+                  {[1, 3, 5, 7].map((goal) => (
+                    <button
+                      key={goal}
+                      type="button"
+                      aria-pressed={learnerSettings.data.settings.weeklyGoal === goal}
+                      onClick={() => void changeWeeklyGoal(goal)}
+                      className={cn(
+                        "rounded-md border px-3 py-1.5 text-xs font-medium",
+                        learnerSettings.data.settings.weeklyGoal === goal
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border text-muted-foreground hover:border-primary/40",
+                      )}
+                    >
+                      {goal} / week
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {learnerSettings.isError
+                  ? "Your goal couldn’t load. It will be available when you’re back online."
+                  : "Loading your account goal…"}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
       <section
         className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-2 sm:px-6 xl:grid-cols-4 lg:px-8"
         aria-label="Learning tools"
@@ -208,6 +389,12 @@ function HomePage() {
             icon: BookOpenCheck,
             title: "Revision notes",
             copy: "Refresh key ideas before you practise.",
+          },
+          {
+            to: "/revision",
+            icon: RotateCcw,
+            title: "Revision queue",
+            copy: "Review missed questions on a spaced schedule.",
           },
         ].map(({ to, icon: Icon, title, copy }) => (
           <Link

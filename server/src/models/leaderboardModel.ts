@@ -5,6 +5,7 @@ interface LeaderboardFilters {
   levelId?: string;
   quizId?: string;
   countryCode?: string;
+  challengeId?: string;
   limit?: number;
 }
 
@@ -28,6 +29,7 @@ const publicColumns = `
   max_score AS "maxScore",
   percentage,
   time_spent_seconds AS "timeSpentSeconds",
+  challenge_id AS "challengeId",
   completed_at AS "completedAt"
 `;
 
@@ -60,8 +62,8 @@ function isBetterEntry(
 
 async function insertEntry(entry: LeaderboardEntry): Promise<void> {
   await pool.query(
-    `INSERT INTO leaderboard (id, player_name, quiz_id, level_id, quiz_title, level_name, user_id, visitor_id, country_code, country_name, leaderboard_visible, score, max_score, percentage, time_spent_seconds, completed_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    `INSERT INTO leaderboard (id, player_name, quiz_id, level_id, quiz_title, level_name, user_id, visitor_id, country_code, country_name, leaderboard_visible, score, max_score, percentage, time_spent_seconds, completed_at, challenge_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
     [
       entry.id,
       entry.playerName,
@@ -79,6 +81,7 @@ async function insertEntry(entry: LeaderboardEntry): Promise<void> {
       entry.percentage,
       entry.timeSpentSeconds,
       entry.completedAt,
+      entry.challengeId ?? null,
     ],
   );
 }
@@ -91,9 +94,10 @@ async function findBestForParticipant(
       `SELECT ${internalColumns}
        FROM leaderboard
        WHERE quiz_id = $1 AND user_id = $2
+         AND challenge_id IS NOT DISTINCT FROM $3::uuid
        ORDER BY percentage DESC, time_spent_seconds ASC, completed_at ASC
        LIMIT 1`,
-      [entry.quizId, entry.userId],
+      [entry.quizId, entry.userId, entry.challengeId ?? null],
     );
     return result.rows[0] ?? null;
   }
@@ -103,9 +107,10 @@ async function findBestForParticipant(
       `SELECT ${internalColumns}
        FROM leaderboard
        WHERE quiz_id = $1 AND user_id IS NULL AND visitor_id = $2
+         AND challenge_id IS NOT DISTINCT FROM $3::uuid
        ORDER BY percentage DESC, time_spent_seconds ASC, completed_at ASC
        LIMIT 1`,
-      [entry.quizId, entry.visitorId],
+      [entry.quizId, entry.visitorId, entry.challengeId ?? null],
     );
     return result.rows[0] ?? null;
   }
@@ -126,7 +131,8 @@ async function updateScoreEntry(entry: LeaderboardEntry): Promise<void> {
          max_score = $9,
          percentage = $10,
          time_spent_seconds = $11,
-         completed_at = $12
+         completed_at = $12,
+         challenge_id = $13
      WHERE id = $1`,
     [
       entry.id,
@@ -141,6 +147,7 @@ async function updateScoreEntry(entry: LeaderboardEntry): Promise<void> {
       entry.percentage,
       entry.timeSpentSeconds,
       entry.completedAt,
+      entry.challengeId ?? null,
     ],
   );
 }
@@ -227,6 +234,7 @@ export async function rankOf(
        WHERE ($1::text IS NULL OR quiz_id = $1)
          AND ($2::text IS NULL OR level_id = $2)
          AND leaderboard_visible = TRUE
+         AND (($4::uuid IS NULL AND challenge_id IS NULL) OR challenge_id = $4::uuid)
      ),
      best_entries AS (
        SELECT DISTINCT ON (quiz_id, participant_key) id, percentage, time_spent_seconds, completed_at
@@ -238,7 +246,12 @@ export async function rankOf(
        FROM best_entries
      )
      SELECT rank FROM ranked WHERE id = $3`,
-    [options.quizId ?? null, options.levelId ?? null, id],
+    [
+      options.quizId ?? null,
+      options.levelId ?? null,
+      id,
+      options.challengeId ?? null,
+    ],
   );
   return result.rows[0] ? Number(result.rows[0].rank) : 0;
 }
@@ -253,6 +266,7 @@ export async function list(
        WHERE ($1::text IS NULL OR quiz_id = $1)
          AND ($2::text IS NULL OR level_id = $2)
          AND ($3::text IS NULL OR country_code = $3)
+         AND (($4::uuid IS NULL AND challenge_id IS NULL) OR challenge_id = $4::uuid)
          AND leaderboard_visible = TRUE
      ),
      best_entries AS (
@@ -263,11 +277,12 @@ export async function list(
      SELECT ${publicColumns}
      FROM best_entries
      ORDER BY percentage DESC, time_spent_seconds ASC, completed_at ASC
-    LIMIT $4`,
+    LIMIT $5`,
     [
       options.quizId ?? null,
       options.levelId ?? null,
       options.countryCode ?? null,
+      options.challengeId ?? null,
       options.limit ?? 100,
     ],
   );
@@ -344,6 +359,7 @@ export async function count(options: LeaderboardFilters = {}): Promise<number> {
        WHERE ($1::text IS NULL OR quiz_id = $1)
          AND ($2::text IS NULL OR level_id = $2)
          AND ($3::text IS NULL OR country_code = $3)
+         AND (($4::uuid IS NULL AND challenge_id IS NULL) OR challenge_id = $4::uuid)
          AND leaderboard_visible = TRUE
      ),
      best_entries AS (
@@ -356,6 +372,7 @@ export async function count(options: LeaderboardFilters = {}): Promise<number> {
       options.quizId ?? null,
       options.levelId ?? null,
       options.countryCode ?? null,
+      options.challengeId ?? null,
     ],
   );
   return Number(result.rows[0]?.count ?? 0);

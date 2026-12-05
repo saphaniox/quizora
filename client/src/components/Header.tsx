@@ -18,26 +18,70 @@ import {
   X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { getCurrentUser } from "@/lib/api";
+import { getCurrentUser, saveLanguagePreference, type AccountUser } from "@/lib/api";
 import { setNativeBannerSuppressed, syncPushNotifications } from "@/lib/native-services";
+import { changeLanguage, getSavedLanguage, isLanguage, languageOptions } from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
+import { notifications } from "@/lib/notifications";
 
 const links = [
-  { to: "/", label: "Quizzes", icon: Home },
-  { to: "/learn", label: "Learn", icon: GraduationCap },
-  { to: "/daily-challenge", label: "Daily challenge", icon: CalendarDays },
-  { to: "/study-guides", label: "Study guides", icon: BookOpen },
-  { to: "/revision-notes", label: "Revision notes", icon: BookOpenCheck },
-  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { to: "/history", label: "My progress", icon: History },
-  { to: "/certificate-samples", label: "Samples", icon: Award },
-  { to: "/certificate", label: "Verify", icon: BadgeCheck },
+  { to: "/", label: "quizzes", icon: Home },
+  { to: "/learn", label: "learn", icon: GraduationCap },
+  { to: "/daily-challenge", label: "dailyChallenge", icon: CalendarDays },
+  { to: "/study-guides", label: "studyGuides", icon: BookOpen },
+  { to: "/revision-notes", label: "revisionNotes", icon: BookOpenCheck },
+  { to: "/leaderboard", label: "leaderboard", icon: Trophy },
+  { to: "/history", label: "myProgress", icon: History },
+  { to: "/certificate-samples", label: "samples", icon: Award },
+  { to: "/certificate", label: "verify", icon: BadgeCheck },
 ] as const;
+
+function LanguagePicker({ user }: { user: AccountUser | null }) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+
+  const handleChange = async (event: ChangeEvent<HTMLSelectElement>) => {
+    const language = event.currentTarget.value;
+    if (!isLanguage(language)) return;
+    try {
+      if (user) {
+        const result = await saveLanguagePreference(language);
+        queryClient.setQueryData(["auth", "me"], result);
+      }
+      await changeLanguage(language);
+    } catch (error) {
+      notifications.error("Couldn’t save your language", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
+    }
+  };
+
+  return (
+    <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+      <span className="sr-only">{t("language")}</span>
+      <select
+        aria-label={t("language")}
+        value={i18n.resolvedLanguage ?? "en"}
+        onChange={(event) => void handleChange(event)}
+        className="h-9 max-w-36 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+      >
+        {languageOptions.map(({ code, label }) => (
+          <option key={code} value={code}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export function Header() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { t, i18n } = useTranslation();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data, isLoading: isLoadingUser } = useQuery({
     queryKey: ["auth", "me"],
@@ -46,6 +90,19 @@ export function Header() {
   });
   const user = data?.user ?? null;
   const userId = user?.id;
+
+  useEffect(() => {
+    if (!user?.preferredLanguage) void changeLanguage(getSavedLanguage());
+  }, [user?.preferredLanguage]);
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.language;
+    document.documentElement.dir = i18n.dir();
+  }, [i18n, i18n.language]);
+
+  useEffect(() => {
+    if (user?.preferredLanguage) void changeLanguage(user.preferredLanguage);
+  }, [user?.id, user?.preferredLanguage]);
 
   useEffect(() => {
     if (userId) void syncPushNotifications();
@@ -73,7 +130,7 @@ export function Header() {
             <span className="truncate">Quitech</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 2xl:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 2xl:flex" aria-label={t("mainNavigation")}>
             {links.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
@@ -83,7 +140,7 @@ export function Header() {
                 activeOptions={{ exact: to === "/" }}
               >
                 <Icon className="h-4 w-4" />
-                {label}
+                {t(label)}
               </Link>
             ))}
             {user?.role === "admin" && (
@@ -92,7 +149,7 @@ export function Header() {
                 className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
               >
                 <ShieldCheck className="h-4 w-4" />
-                Admin
+                {t("admin")}
               </Link>
             )}
             {user ? (
@@ -101,7 +158,7 @@ export function Header() {
                 className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
               >
                 <UserRound className="h-4 w-4" />
-                Account
+                {t("account")}
               </Link>
             ) : (
               <div className="ml-2 flex items-center gap-2">
@@ -110,7 +167,7 @@ export function Header() {
                   className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
                 >
                   <LogIn className="h-4 w-4" />
-                  Sign in
+                  {t("signIn")}
                 </Link>
                 <Link
                   to="/auth"
@@ -118,10 +175,11 @@ export function Header() {
                   className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                 >
                   <UserPlus className="h-4 w-4" />
-                  Create account
+                  {t("createAccount")}
                 </Link>
               </div>
             )}
+            <LanguagePicker user={user} />
             <ThemeToggle />
           </nav>
 
@@ -160,8 +218,12 @@ export function Header() {
         {open && (
           <nav
             className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-2 2xl:hidden"
-            aria-label="Mobile"
+            aria-label={t("mobileNavigation")}
           >
+            <div className="flex items-center justify-between border-b border-border px-3 py-2">
+              <span className="text-sm font-medium text-foreground">{t("language")}</span>
+              <LanguagePicker user={user} />
+            </div>
             {links.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
@@ -172,7 +234,7 @@ export function Header() {
                 activeOptions={{ exact: to === "/" }}
               >
                 <Icon className="h-4 w-4" />
-                {label}
+                {t(label)}
               </Link>
             ))}
             {user?.role === "admin" && (
@@ -182,7 +244,7 @@ export function Header() {
                 className="mt-2 flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent"
               >
                 <ShieldCheck className="h-4 w-4" />
-                Admin
+                {t("admin")}
               </Link>
             )}
             {user ? (
@@ -192,7 +254,7 @@ export function Header() {
                 className="mt-2 flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent"
               >
                 <UserRound className="h-4 w-4" />
-                Account
+                {t("account")}
               </Link>
             ) : (
               <div className="mt-2 grid gap-2 border-t border-border pt-2">
@@ -202,7 +264,7 @@ export function Header() {
                   className="flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent"
                 >
                   <LogIn className="h-4 w-4" />
-                  Sign in
+                  {t("signIn")}
                 </Link>
                 <Link
                   to="/auth"
@@ -211,7 +273,7 @@ export function Header() {
                   className="flex items-center justify-center gap-2 rounded-md bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   <UserPlus className="h-4 w-4" />
-                  Create account
+                  {t("createAccount")}
                 </Link>
               </div>
             )}
