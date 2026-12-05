@@ -10,12 +10,14 @@ import {
 } from "@/lib/api";
 import type { LearningLesson, LearningLessonDraft } from "@/lib/api";
 import type { Level } from "@/types/quiz";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/learning-admin")({
   beforeLoad: ({ context }) => {
     if (context.user.role !== "admin") throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [{ title: "Learning content - Quitech Admin" }] }),
+  head: () => ({ meta: [{ title: i18n.t("adminLearningContentTitle") }] }),
   component: LearningAdminPage,
 });
 
@@ -113,6 +115,7 @@ function parseDraft(form: LessonForm): { slug: string; draft: LearningLessonDraf
 }
 
 function LearningAdminPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const levelsQuery = useQuery({ queryKey: ["levels"], queryFn: getLevels });
   const lessonsQuery = useQuery({

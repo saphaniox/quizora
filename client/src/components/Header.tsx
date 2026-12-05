@@ -53,8 +53,8 @@ function LanguagePicker({ user }: { user: AccountUser | null }) {
       }
       await changeLanguage(language);
     } catch (error) {
-      notifications.error("Couldn’t save your language", {
-        description: error instanceof Error ? error.message : "Please try again.",
+      notifications.error(t("couldnSaveLanguage"), {
+        description: error instanceof Error ? error.message : t("pleaseTryAgain"),
       });
     }
   };
@@ -124,7 +124,7 @@ export function Header() {
           >
             <img
               src="/logo.png"
-              alt="Quitech logo"
+              alt={t("quitechLogo")}
               className="h-9 w-9 rounded-md object-cover shadow-sm ring-1 ring-border"
             />
             <span className="truncate">Quitech</span>
@@ -187,7 +187,7 @@ export function Header() {
             <ThemeToggle />
             <button
               type="button"
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={t(open ? "closeMenu" : "openMenu")}
               aria-expanded={open}
               onClick={() => setOpen((prev) => !prev)}
               className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -201,8 +201,8 @@ export function Header() {
           <div className="mx-auto max-w-7xl px-4 pb-2 sm:px-6 lg:px-8">
             <button
               type="button"
-              aria-label="Go back"
-              title="Go back"
+              aria-label={t("goBack")}
+              title={t("goBack")}
               onClick={() => {
                 if (router.history.canGoBack()) router.history.back();
                 else void router.navigate({ to: "/" });
@@ -210,7 +210,7 @@ export function Header() {
               className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              {t("back")}
             </button>
           </div>
         )}

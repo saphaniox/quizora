@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { BadgeInfo } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -204,6 +205,7 @@ function registerSlot(slot: HTMLElement): () => void {
 }
 
 export function NativeCatalogueAd() {
+  const { t } = useTranslation();
   const adSurfaceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -216,7 +218,7 @@ export function NativeCatalogueAd() {
 
   return (
     <aside
-      aria-label="Advertisement"
+      aria-label={t("advertisement")}
       className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm sm:col-span-2 lg:col-span-3"
     >
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-muted/40 px-3">

@@ -6,15 +6,16 @@ import { getLearningLessons } from "@/lib/api";
 import { formatStudyDuration } from "@/lib/learning";
 import type { LearningLesson } from "@/lib/api";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 export const Route = createFileRoute("/learn/")({
   head: () => ({
     meta: [
-      { title: "Learn before you practise - Quitech" },
+      { title: `${i18n.t("learnPageTitle")} - Quitech` },
       {
         name: "description",
-        content:
-          "Explore structured, source-linked lessons by course and subject, then practise what you learned.",
+        content: i18n.t("learnPageDescription"),
       },
     ],
   }),
@@ -26,6 +27,7 @@ type SortMode = "course" | "title" | "recent" | "shortest";
 const EMPTY_LESSONS: LearningLesson[] = [];
 
 function LearningHubPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("all");
   const [subjectFilter, setSubjectFilter] = useState("all");
@@ -122,48 +124,46 @@ function LearningHubPage() {
       <section className="rounded-2xl border border-primary/20 bg-linear-to-br from-primary/10 via-card to-card p-6 sm:p-9">
         <div className="flex items-center gap-2 text-sm font-semibold text-primary">
           <GraduationCap className="h-5 w-5" />
-          Learn first. Practise with purpose.
+          {t("learnWithPurpose")}
         </div>
         <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Study a topic before you take its quiz.
+          {t("studyBeforeQuiz")}
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
-          Browse short, structured lessons by course and subject. Each lesson states what you will
-          learn, links its references, and takes you to related practice when you are ready.
+          {t("structuredLessonsIntro")}
         </p>
         <p className="mt-4 text-sm font-medium text-foreground">
-          Studying first is optional.{" "}
+          {t("optionalStudy")}{" "}
           <Link to="/" className="text-primary underline-offset-4 hover:underline">
-            Go straight to quizzes
+            {t("goStraightToQuizzes")}
           </Link>{" "}
-          whenever you prefer.
         </p>
         <div className="mt-5 flex flex-wrap gap-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-3 py-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            Source links and review status shown
+            {t("sourceLinksAndStatus")}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-3 py-1.5">
             <Clock3 className="h-3.5 w-3.5 text-primary" />
-            Short, focused study sessions
+            {t("shortFocusedSessions")}
           </span>
         </div>
       </section>
 
-      <section className="mt-7" aria-label="Find a lesson">
+      <section className="mt-7" aria-label={t("findLesson")}>
         <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="relative sm:col-span-2 lg:col-span-1">
-            <span className="sr-only">Search lessons</span>
+            <span className="sr-only">{t("searchLessons")}</span>
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search courses, subjects, topics…"
+              placeholder={t("lessonSearchPlaceholder")}
               className="min-h-11 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
           <label>
-            <span className="sr-only">Filter by course</span>
+            <span className="sr-only">{t("filterCourse")}</span>
             <select
               value={levelFilter}
               onChange={(event) => {
@@ -172,7 +172,7 @@ function LearningHubPage() {
               }}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
             >
-              <option value="all">All courses</option>
+              <option value="all">{t("allCourses")}</option>
               {levels.map((level) => (
                 <option key={level.id} value={level.id}>
                   {level.name}
@@ -181,13 +181,13 @@ function LearningHubPage() {
             </select>
           </label>
           <label>
-            <span className="sr-only">Filter by subject</span>
+            <span className="sr-only">{t("filterSubject")}</span>
             <select
               value={subjectFilter}
               onChange={(event) => setSubjectFilter(event.target.value)}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
             >
-              <option value="all">All subjects</option>
+              <option value="all">{t("allSubjects")}</option>
               {subjectGroups.map((group) => (
                 <optgroup key={group.id} label={group.name}>
                   {group.subjects.map((subject) => (
@@ -200,47 +200,42 @@ function LearningHubPage() {
             </select>
           </label>
           <label>
-            <span className="sr-only">Sort lessons</span>
+            <span className="sr-only">{t("sortLessons")}</span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortMode)}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
             >
-              <option value="course">Sort: course and subject</option>
-              <option value="title">Sort: title A–Z</option>
-              <option value="recent">Sort: recently reviewed</option>
-              <option value="shortest">Sort: shortest first</option>
+              <option value="course">{t("sortCourseSubject")}</option>
+              <option value="title">{t("sortTitle")}</option>
+              <option value="recent">{t("sortRecentlyReviewed")}</option>
+              <option value="shortest">{t("sortShortest")}</option>
             </select>
           </label>
         </div>
         {!lessonsQuery.isLoading && !lessonsQuery.isError && (
           <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
-            Showing {filteredLessons.length} of {lessons.length} lessons
+            {t("lessonCountShown", { shown: filteredLessons.length, total: lessons.length })}
           </p>
         )}
       </section>
 
       {lessonsQuery.isLoading ? (
         <p className="mt-8 rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-          Loading the study library…
+          {t("loadingStudyLibrary")}
         </p>
       ) : lessonsQuery.isError ? (
         <div className="mt-8 rounded-lg border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
-          Could not load study lessons.{" "}
-          {lessonsQuery.error instanceof Error ? lessonsQuery.error.message : "Please try again."}
+          {t("couldNotLoadLessons")}
         </div>
       ) : filteredLessons.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-border bg-muted/20 p-8 text-center">
           <BookOpen className="mx-auto h-8 w-8 text-primary" />
           <h2 className="mt-3 font-semibold text-foreground">
-            {lessons.length
-              ? "No lessons match those filters"
-              : "The study library is getting ready"}
+            {lessons.length ? t("noLessonsMatch") : t("studyLibraryPreparing")}
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-            {lessons.length
-              ? "Try a different search or clear one of the filters."
-              : "No study guides are available right now. Try again later, or go straight to the quizzes whenever you prefer."}
+            {lessons.length ? t("changeSearchFilters") : t("noStudyGuidesAvailable")}
           </p>
           {lessons.length > 0 && (
             <button
@@ -252,7 +247,7 @@ function LearningHubPage() {
               }}
               className="mt-4 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
             >
-              Clear filters
+              {t("clearFilters")}
             </button>
           )}
         </div>
@@ -273,7 +268,9 @@ function LearningHubPage() {
                     <h2 className="mt-1 text-xl font-semibold text-foreground">{group.subject}</h2>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {group.items.length} {group.items.length === 1 ? "lesson" : "lessons"}
+                    {group.items.length === 1
+                      ? t("oneLesson")
+                      : t("manyLessons", { count: group.items.length })}
                   </span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -290,8 +287,12 @@ function LearningHubPage() {
                           </span>
                           <span className="text-xs text-muted-foreground">
                             {lesson.reviewedAt
-                              ? `Reviewed ${new Date(`${lesson.reviewedAt}T00:00:00`).toLocaleDateString()}`
-                              : "Expert review pending"}
+                              ? t("reviewedOn", {
+                                  date: new Date(
+                                    `${lesson.reviewedAt}T00:00:00`,
+                                  ).toLocaleDateString(),
+                                })
+                              : t("expertReviewPending")}
                           </span>
                         </div>
                         <h3 className="mt-4 text-lg font-semibold leading-6 text-foreground">
@@ -306,7 +307,7 @@ function LearningHubPage() {
                             {formatStudyDuration(lesson.estimatedMinutes)}
                           </span>
                           <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                            Study lesson{" "}
+                            {t("studyLesson")}{" "}
                             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                           </span>
                         </div>

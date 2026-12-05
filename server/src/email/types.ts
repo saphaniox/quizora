@@ -1,3 +1,5 @@
+import type { Language } from "../language.js";
+
 export type EmailCategory =
   "account" | "security" | "learning" | "reminder" | "product" | "support";
 
@@ -40,7 +42,7 @@ export type EmailTemplateName = (typeof emailTemplateNames)[number];
 export type EmailTemplateData = Record<
   string,
   string | number | boolean | null | undefined
->;
+> & { language?: Language };
 
 export interface EmailAction {
   label: string;
@@ -61,6 +63,7 @@ export interface RenderedEmail {
 }
 
 export interface TemplateContent {
+  language: Language;
   subject: string;
   category: EmailCategory;
   title: string;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Clock, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface TimerProps {
   totalSeconds: number;
@@ -16,6 +17,7 @@ function secondsLeft(totalSeconds: number, startedAtMs: number): number {
 }
 
 export function Timer({ totalSeconds, onExpire, running, startedAtMs, className }: TimerProps) {
+  const { t } = useTranslation();
   const [remaining, setRemaining] = useState(totalSeconds);
   const onExpireRef = useRef(onExpire);
   const expiredRef = useRef(false);
@@ -83,7 +85,7 @@ export function Timer({ totalSeconds, onExpire, running, startedAtMs, className 
         <Clock className={cn("absolute h-4 w-4", isLow ? "text-destructive" : "text-primary")} />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">Time remaining</p>
+        <p className="text-xs font-medium text-muted-foreground">{t("timeRemaining")}</p>
         <p
           className={cn(
             "w-16 text-lg font-semibold tabular-nums tracking-tight",

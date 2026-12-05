@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { appUrl } from "../email/layout.js";
 import { buildEmailTemplate } from "../email/templates.js";
 import type { EmailTemplateData, EmailTemplateName } from "../email/types.js";
+import { isLanguage } from "../language.js";
 import * as emailProviderModel from "../models/emailProviderModel.js";
 import * as emailModel from "../models/emailNotificationModel.js";
 
@@ -350,7 +351,16 @@ export async function sendTemplateEmail(input: {
 }): Promise<{ sent: boolean; skipped: boolean; messageId?: string }> {
   const recipient = input.to.trim().toLowerCase();
   let managePreferencesUrl: string | undefined;
-  const preview = buildEmailTemplate(input.template, input.data);
+  const preferredLanguage = input.userId
+    ? await emailModel.getPreferredLanguage(input.userId)
+    : null;
+  const language = preferredLanguage ??
+    (isLanguage(input.data?.["language"]) ? input.data["language"] : "en");
+  const templateData: EmailTemplateData = {
+    ...input.data,
+    language,
+  };
+  const preview = buildEmailTemplate(input.template, templateData);
 
   if (input.userId) {
     const stored = await emailModel.ensureEmailPreferences(input.userId);
@@ -382,7 +392,7 @@ export async function sendTemplateEmail(input: {
 
   const rendered = buildEmailTemplate(
     input.template,
-    input.data,
+    templateData,
     managePreferencesUrl,
   );
   const provider = await emailProviderModel.getEmailProvider();

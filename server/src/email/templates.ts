@@ -2,6 +2,9 @@ import {
   appUrl,
   bulletList,
   escapeHtml,
+  emailLanguage,
+  localizeEmailCopy,
+  localizeEmailHtml,
   notice,
   paragraph,
   renderHtml,
@@ -32,9 +35,15 @@ function numberValue(
 }
 
 function name(data: EmailTemplateData): string {
-  return value(data, "firstName", value(data, "displayName", "there")).split(
-    /\s+/,
-  )[0]!;
+  return value(
+    data,
+    "firstName",
+    value(
+      data,
+      "displayName",
+      localizeEmailCopy("there", emailLanguage(data.language)),
+    ),
+  ).split(/\s+/)[0]!;
 }
 
 function base(
@@ -45,6 +54,7 @@ function base(
   data: EmailTemplateData,
 ): TemplateContent {
   return {
+    language: emailLanguage(data.language),
     category,
     subject,
     title,
@@ -60,7 +70,11 @@ function templateContent(
   template: EmailTemplateName,
   data: EmailTemplateData,
 ): TemplateContent {
-  const quizTitle = value(data, "quizTitle", "your quiz");
+  const quizTitle = value(
+    data,
+    "quizTitle",
+    localizeEmailCopy("your quiz", emailLanguage(data.language)),
+  );
   const percentage = numberValue(data, "percentage");
   const score = numberValue(data, "score");
   const maxScore = numberValue(data, "maxScore");
@@ -739,6 +753,41 @@ export function buildEmailTemplate(
   managePreferencesUrl?: string,
 ): RenderedEmail {
   const content = templateContent(template, data);
+  const language = emailLanguage(data.language);
+  const preservedValues = new Set(
+    Object.values(data)
+      .filter((item): item is string => typeof item === "string")
+      .flatMap((item) => [item, ...item.split(/\r?\n/)]),
+  );
+  const localize = (copy: string) =>
+    preservedValues.has(copy) ? copy : localizeEmailCopy(copy, language);
+  content.language = language;
+  content.subject = localize(content.subject);
+  content.title = localize(content.title);
+  content.preheader = localize(content.preheader);
+  if (content.greeting) {
+    content.greeting = localize(content.greeting);
+  }
+  content.footerReason = localize(content.footerReason);
+  content.textLines = content.textLines.map((line) =>
+    localize(line),
+  );
+  content.bodyHtml = localizeEmailHtml(
+    content.bodyHtml,
+    language,
+    preservedValues,
+  );
+  if (content.action) {
+    content.action.label = localize(content.action.label);
+  }
+  if (content.infoRows) {
+    content.infoRows = content.infoRows.map((row) => ({
+      ...row,
+      label: localize(row.label),
+      value:
+        typeof row.value === "string" ? localize(row.value) : row.value,
+    }));
+  }
   const headers: Record<string, string> = {
     "X-Auto-Response-Suppress": "All",
     "Auto-Submitted": "auto-generated",

@@ -6,14 +6,16 @@ import { notifications } from "@/lib/notifications";
 import { Capacitor } from "@capacitor/core";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 const samples: {
   tier: Exclude<CertificateTier, "standard">;
   questions: number;
   score: number;
-  title: string;
-  level: string;
-  requirement: string;
+  titleKey: string;
+  levelKey: string;
+  requirementKey: string;
   icon: typeof Award;
   accent: string;
   border: string;
@@ -23,9 +25,9 @@ const samples: {
     tier: "gold",
     questions: 100,
     score: 88,
-    title: "English Language",
-    level: "Secondary Education",
-    requirement: "Complete a 100-question quiz with a score of at least 80%.",
+    titleKey: "certSampleTitleGold",
+    levelKey: "certSampleLevelGold",
+    requirementKey: "certSampleRequirementGold",
     icon: Award,
     accent: "text-amber-700",
     border: "border-amber-400",
@@ -35,9 +37,9 @@ const samples: {
     tier: "platinum",
     questions: 200,
     score: 176,
-    title: "Digital Literacy",
-    level: "Professional",
-    requirement: "Complete a 200-question quiz with a score of at least 80%.",
+    titleKey: "certSampleTitlePlatinum",
+    levelKey: "certSampleLevelPlatinum",
+    requirementKey: "certSampleRequirementPlatinum",
     icon: Award,
     accent: "text-slate-600 dark:text-slate-300",
     border: "border-slate-400",
@@ -47,9 +49,9 @@ const samples: {
     tier: "diamond",
     questions: 500,
     score: 450,
-    title: "World Geography & Global Awareness",
-    level: "Core Foundations",
-    requirement: "Answer all 500 questions in the full section with a score of at least 80%.",
+    titleKey: "certSampleTitleDiamond",
+    levelKey: "certSampleLevelDiamond",
+    requirementKey: "certSampleRequirementDiamond",
     icon: Gem,
     accent: "text-sky-700 dark:text-sky-300",
     border: "border-sky-500",
@@ -60,17 +62,13 @@ const samples: {
 export const Route = createFileRoute("/certificate-samples")({
   head: () => ({
     meta: [
-      { title: "Certificate samples - Quitech" },
+      { title: i18n.t("certSampleMetaTitle") },
       {
         name: "description",
-        content:
-          "Preview sample Quitech achievement certificates, distinguished by color and questions completed.",
+        content: i18n.t("certSampleMetaDescription"),
       },
-      { property: "og:title", content: "Certificate samples - Quitech" },
-      {
-        property: "og:description",
-        content: "Preview and download sample Quitech achievement certificates.",
-      },
+      { property: "og:title", content: i18n.t("certSampleMetaTitle") },
+      { property: "og:description", content: i18n.t("certSampleMetaOgDescription") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -79,6 +77,7 @@ export const Route = createFileRoute("/certificate-samples")({
 });
 
 function CertificateSamplesPage() {
+  const { t } = useTranslation();
   const [busyTier, setBusyTier] = useState<CertificateTier | null>(null);
   const [preview, setPreview] = useState<{ tier: CertificateTier; blob: Blob } | null>(null);
 
@@ -86,9 +85,9 @@ function CertificateSamplesPage() {
     code: `SAMPLE-${sample.questions}-QUESTIONS-NOT-VALID`,
     awardTier: sample.tier,
     playerName: "Amina Nansubuga",
-    quizTitle: sample.title,
-    levelName: sample.level,
-    category: sample.title,
+    quizTitle: t(sample.titleKey),
+    levelName: t(sample.levelKey),
+    category: t(sample.titleKey),
     countryCode: "UG",
     countryName: "Uganda",
     score: sample.score,
@@ -103,9 +102,9 @@ function CertificateSamplesPage() {
       const { createCertificatePdfBlob } = await import("@/lib/certificate-pdf");
       const blob = await createCertificatePdfBlob(getSampleCertificate(sample), { sample: true });
       setPreview({ tier: sample.tier, blob });
-    } catch (error) {
-      notifications.error("We couldn’t open the sample certificate", {
-        description: error instanceof Error ? error.message : "Please try again.",
+    } catch {
+      notifications.error(t("certSampleErrorOpen"), {
+        description: t("certSampleErrorTryAgain"),
       });
     } finally {
       setBusyTier(null);
@@ -117,12 +116,12 @@ function CertificateSamplesPage() {
     try {
       const { downloadCertificatePdf } = await import("@/lib/certificate-pdf");
       await downloadCertificatePdf(getSampleCertificate(sample), "", { sample: true });
-      notifications.success("Sample certificate is ready", {
-        description: "The sample PDF is ready to save or share.",
+      notifications.success(t("certSampleSuccessTitle"), {
+        description: t("certSampleSuccessDescription"),
       });
-    } catch (error) {
-      notifications.error("We couldn’t download the sample certificate", {
-        description: error instanceof Error ? error.message : "Please try again.",
+    } catch {
+      notifications.error(t("certSampleErrorDownload"), {
+        description: t("certSampleErrorTryAgain"),
       });
     } finally {
       setBusyTier(null);
@@ -137,21 +136,16 @@ function CertificateSamplesPage() {
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          Your progress, recognized
+          {t("certSampleEyebrow")}
         </p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          See what you can earn
+          {t("certSampleHeading")}
         </h1>
-        <p className="mt-4 text-base leading-7 text-muted-foreground">
-          Open a sample to see the certificate design, or download a PDF to keep a copy. Each color
-          theme reflects the number of questions completed.
-        </p>
+        <p className="mt-4 text-base leading-7 text-muted-foreground">{t("certSampleIntro")}</p>
       </div>
 
       <div className="mx-auto mt-8 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-center text-sm text-muted-foreground">
-        These examples use fictional details. Every sample is marked{" "}
-        <strong>SAMPLE - NOT VALID</strong>; it is only a preview and cannot be verified as an
-        earned certificate.
+        {t("certSampleNotice", { mark: t("certSampleInvalidMark") })}
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -168,21 +162,19 @@ function CertificateSamplesPage() {
               >
                 <Icon className={`h-10 w-10 ${sample.accent}`} aria-hidden="true" />
                 <p className={`mt-3 text-xs font-bold uppercase tracking-[0.2em] ${sample.accent}`}>
-                  Achievement
+                  {t("certSampleAchievement")}
                 </p>
                 <p className="mt-2 text-sm font-semibold text-foreground">
-                  {sample.questions} questions answered
+                  {t("certSampleQuestionsAnswered", { count: sample.questions })}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Earn it with a score of 80% or higher
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("certSampleEarnIt")}</p>
               </div>
 
               <h2 className="mt-5 text-lg font-semibold text-foreground">
-                {sample.questions}-question achievement
+                {t("certSampleCardHeading", { count: sample.questions })}
               </h2>
               <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
-                {sample.requirement}
+                {t(sample.requirementKey)}
               </p>
 
               <div className="mt-5 grid gap-2 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
@@ -197,7 +189,7 @@ function CertificateSamplesPage() {
                   ) : (
                     <Eye className="h-4 w-4" />
                   )}
-                  View sample
+                  {t("certSampleViewButton")}
                 </button>
                 <button
                   type="button"
@@ -210,7 +202,7 @@ function CertificateSamplesPage() {
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  Download PDF
+                  {t("certSampleDownloadButton")}
                 </button>
               </div>
             </article>
@@ -240,16 +232,14 @@ function CertificateSamplesPage() {
               <div>
                 <h2 id="certificate-preview-title" className="font-semibold text-foreground">
                   {previewSample
-                    ? `${previewSample.questions}-question certificate sample`
-                    : "Certificate sample"}
+                    ? t("certSamplePreviewHeading", { count: previewSample.questions })
+                    : t("certSamplePreviewGenericHeading")}
                 </h2>
-                <p className="text-xs text-muted-foreground">
-                  Sample only - not a real or verifiable certificate
-                </p>
+                <p className="text-xs text-muted-foreground">{t("certSamplePreviewNotice")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close certificate preview"
+                aria-label={t("certSampleClosePreviewAria")}
                 onClick={() => setPreview(null)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
               >
@@ -265,7 +255,7 @@ function CertificateSamplesPage() {
                 onClick={() => setPreview(null)}
                 className="rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
               >
-                Close
+                {t("certSampleCloseButton")}
               </button>
               <button
                 type="button"
@@ -276,7 +266,7 @@ function CertificateSamplesPage() {
                 className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 <Download className="h-4 w-4" />
-                Download PDF
+                {t("certSampleDownloadButton")}
               </button>
             </div>
           </section>
@@ -288,13 +278,13 @@ function CertificateSamplesPage() {
           to="/"
           className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"
         >
-          Explore quizzes <ArrowRight className="h-4 w-4" />
+          {t("certSampleExploreQuizzes")} <ArrowRight className="h-4 w-4" />
         </Link>
         <Link
           to="/certificate"
           className="inline-flex w-full items-center justify-center rounded-md border border-input px-5 py-3 text-sm font-medium text-foreground hover:bg-accent sm:w-auto"
         >
-          Verify a real certificate
+          {t("certSampleVerifyCertificate")}
         </Link>
       </div>
     </main>
@@ -302,6 +292,7 @@ function CertificateSamplesPage() {
 }
 
 function SamplePdfPreview({ blob }: { blob: Blob }) {
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -327,12 +318,12 @@ function SamplePdfPreview({ blob }: { blob: Blob }) {
           container.clientHeight / baseViewport.height,
         );
         if (!Number.isFinite(scale) || scale <= 0) {
-          throw new Error("The preview area is not ready. Please close and reopen the sample.");
+          throw new Error(t("certSamplePdfAreaNotReady"));
         }
         const pixelRatio = window.devicePixelRatio || 1;
         const viewport = page.getViewport({ scale: scale * pixelRatio });
         const context = canvas.getContext("2d");
-        if (!context) throw new Error("This device could not prepare the certificate preview.");
+        if (!context) throw new Error(t("certSamplePdfPrepareFailed"));
 
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -345,11 +336,7 @@ function SamplePdfPreview({ blob }: { blob: Blob }) {
       } catch (renderError) {
         if (!active) return;
         setIsLoading(false);
-        setError(
-          renderError instanceof Error
-            ? renderError.message
-            : "Please download the PDF to view this certificate.",
-        );
+        setError(t("certSamplePdfDownloadToView"));
       }
     }
 
@@ -358,31 +345,30 @@ function SamplePdfPreview({ blob }: { blob: Blob }) {
       active = false;
       cancelRender?.();
     };
-  }, [blob]);
+  }, [blob, t]);
 
   return (
     <div
       ref={containerRef}
       className="flex h-full min-h-52 w-full items-center justify-center"
-      aria-label="Certificate PDF preview"
+      aria-label={t("certSamplePdfPreviewAria")}
     >
       {error ? (
         <p role="alert" className="max-w-md text-center text-sm text-muted-foreground">
-          {error}{" "}
-          {Capacitor.isNativePlatform() && "You can also download the sample PDF to view it."}
+          {error} {Capacitor.isNativePlatform() && t("certSamplePdfNativeDownloadInfo")}
         </p>
       ) : (
         <div className="relative flex h-full w-full items-center justify-center">
           {isLoading && (
             <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Preparing certificate preview…
+              {t("certSamplePdfPreparing")}
             </div>
           )}
           <canvas
             ref={canvasRef}
             className="max-h-full max-w-full bg-white shadow-lg"
-            aria-label="Rendered certificate sample"
+            aria-label={t("certSamplePdfRenderedAria")}
           />
         </div>
       )}

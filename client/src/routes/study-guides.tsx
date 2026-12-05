@@ -5,19 +5,21 @@ import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
 import { getLevels } from "@/lib/api";
 import { offlineCatalogue } from "@/lib/offline-catalogue";
 import { studyGuides, studySessionSteps } from "@/lib/learning-pages";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 export const Route = createFileRoute("/study-guides")({
   head: () => ({
     meta: [
-      { title: "Study guides - Quitech" },
+      { title: `${i18n.t("studyGuides")} - Quitech` },
       {
         name: "description",
-        content: "Practical, learner-friendly study strategies and guided practice topics.",
+        content: i18n.t("guidesIntro"),
       },
-      { property: "og:title", content: "Study guides - Quitech" },
+      { property: "og:title", content: `${i18n.t("studyGuides")} - Quitech` },
       {
         property: "og:description",
-        content: "Build a steady study routine with practical guides and quiz practice.",
+        content: i18n.t("habitsPracticeIntro"),
       },
     ],
   }),
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/study-guides")({
 });
 
 function StudyGuidesPage() {
+  const { t } = useTranslation();
   const { data } = useQuery({
     queryKey: ["levels"],
     queryFn: getLevels,
@@ -36,11 +39,12 @@ function StudyGuidesPage() {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="flex items-center gap-3">
         <BookOpen className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Study guides</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {t("studyGuides")}
+        </h1>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">
-        Make your study time more intentional. Choose one topic, practise it, and finish with a
-        clear idea of what to revisit next.
+        {t("guidesIntro")}
       </p>
 
       <section className="mt-7 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
@@ -50,15 +54,12 @@ function StudyGuidesPage() {
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-              A practical session plan
+              {t("practicalSessionPlan")}
             </p>
             <h2 className="mt-1 text-lg font-semibold text-foreground">
-              Try this 25-minute structure
+              {t("try25MinuteStructure")}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Adjust the timing to suit your schedule. The aim is to leave with a useful next step,
-              not to race through a timer.
-            </p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("adjustTiming")}</p>
           </div>
         </div>
         <ol className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -80,13 +81,10 @@ function StudyGuidesPage() {
       <div className="mt-9 flex items-center gap-2">
         <Target className="h-5 w-5 text-primary" />
         <h2 className="text-xl font-semibold tracking-tight text-foreground">
-          Habits that make practice count
+          {t("habitsPractice")}
         </h2>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Pick one or two ideas to try in your next session. Small, repeatable steps are easier to
-        maintain.
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("habitsPracticeIntro")}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {studyGuides.map((guide, index) => (
@@ -104,7 +102,7 @@ function StudyGuidesPage() {
                 <p className="mt-3 flex gap-2 rounded-md bg-muted/50 p-3 text-sm leading-5 text-foreground">
                   <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span>
-                    <span className="font-semibold">Try this: </span>
+                    <span className="font-semibold">{t("tryThis")} </span>
                     {guide.action}
                   </span>
                 </p>
@@ -115,11 +113,12 @@ function StudyGuidesPage() {
       </div>
 
       <section className="mt-9 rounded-xl border border-border bg-muted/30 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Put it to work</p>
-        <h2 className="mt-1 text-xl font-semibold text-foreground">Choose a topic to practise</h2>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+          {t("putItToWork")}
+        </p>
+        <h2 className="mt-1 text-xl font-semibold text-foreground">{t("chooseTopicPractice")}</h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Select a section that matches what you are learning. After the quiz, review any
-          explanations that help you decide what to practise next.
+          {t("topicPracticeIntro")}
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {data.levels.flatMap((level) =>

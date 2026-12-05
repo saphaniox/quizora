@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, BookOpenCheck, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 import { notifications } from "@/lib/notifications";
 
 import {
@@ -15,10 +17,10 @@ export const Route = createFileRoute("/email-preferences")({
   }),
   head: () => ({
     meta: [
-      { title: "Email preferences - Quitech" },
+      { title: `${i18n.t("emailPreferencesMetaTitle")} - Quitech` },
       {
         name: "description",
-        content: "Choose which optional Quitech emails you would like to receive.",
+        content: i18n.t("emailPreferencesMetaDescription"),
       },
     ],
   }),
@@ -32,6 +34,7 @@ const initialPreferences: EmailPreferences = {
 };
 
 function EmailPreferencesPage() {
+  const { t } = useTranslation();
   const { token } = Route.useSearch();
   const [preferences, setPreferences] = useState(initialPreferences);
   const [loading, setLoading] = useState(true);
@@ -42,7 +45,7 @@ function EmailPreferencesPage() {
   useEffect(() => {
     let active = true;
     if (!token) {
-      setError("This email preference link is incomplete.");
+      setError("emailPrefsLinkIncomplete");
       setLoading(false);
       return;
     }
@@ -53,11 +56,9 @@ function EmailPreferencesPage() {
           setReady(true);
         }
       })
-      .catch((failure) => {
+      .catch(() => {
         if (active) {
-          setError(
-            failure instanceof Error ? failure.message : "We could not load your email choices.",
-          );
+          setError("emailPrefsLoadError");
         }
       })
       .finally(() => {
@@ -76,11 +77,10 @@ function EmailPreferencesPage() {
     try {
       const result = await savePublicEmailPreferences(token, preferences);
       setPreferences(result.preferences);
-      notifications.success("Your email choices are saved");
-    } catch (failure) {
-      notifications.error("We couldn’t save your email choices", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+      notifications.success(t("prefsSaved"));
+    } catch {
+      notifications.error(t("prefsSaveError"), {
+        description: t("prefsTryAgainSoon"),
       });
     } finally {
       setSaving(false);
@@ -94,28 +94,26 @@ function EmailPreferencesPage() {
           <Mail className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Emails that suit you</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Keep the useful messages and leave the rest.
-          </p>
+          <h1 className="text-2xl font-semibold text-foreground">{t("emailPrefsHeading")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("emailPrefsIntro")}</p>
         </div>
       </div>
 
       {loading ? (
         <div className="mt-8 flex items-center gap-2 border-t border-border py-8 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading your choices...
+          {t("emailPrefsLoading")}
         </div>
       ) : error && !ready ? (
         <p className="mt-8 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       ) : (
         <form onSubmit={(event) => void save(event)} className="mt-8 border-t border-border pt-6">
           <PreferenceChoice
             icon={BookOpenCheck}
-            title="Learning updates"
-            description="Quiz results, personal bests, certificates, and progress worth celebrating."
+            title={t("prefsLearningTitle")}
+            description={t("prefsLearningDescription")}
             checked={preferences.learningUpdates}
             onChange={(checked) =>
               setPreferences((current) => ({ ...current, learningUpdates: checked }))
@@ -123,8 +121,8 @@ function EmailPreferencesPage() {
           />
           <PreferenceChoice
             icon={Bell}
-            title="Gentle reminders"
-            description="Saved quiz reminders and an occasional note when your learning has been quiet."
+            title={t("prefsRemindersTitle")}
+            description={t("prefsRemindersDescription")}
             checked={preferences.reminders}
             onChange={(checked) =>
               setPreferences((current) => ({ ...current, reminders: checked }))
@@ -132,8 +130,8 @@ function EmailPreferencesPage() {
           />
           <PreferenceChoice
             icon={Mail}
-            title="Quitech news"
-            description="New topics, meaningful app updates, and service announcements."
+            title={t("prefsProductTitle")}
+            description={t("prefsProductDescription")}
             checked={preferences.productUpdates}
             onChange={(checked) =>
               setPreferences((current) => ({ ...current, productUpdates: checked }))
@@ -143,8 +141,7 @@ function EmailPreferencesPage() {
           <div className="mt-6 flex items-start gap-3 rounded-md border border-border bg-secondary/30 p-4">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <p className="text-sm leading-6 text-muted-foreground">
-              Important account and security messages stay on so you can notice changes to your
-              account.
+              {t("emailPrefsImportantMessages")}
             </p>
           </div>
 
@@ -155,10 +152,10 @@ function EmailPreferencesPage() {
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save choices
+              {saving ? t("prefsSaving") : t("prefsSave")}
             </button>
             <Link to="/" className="text-sm font-medium text-primary hover:underline">
-              Return to Quitech
+              {t("emailPrefsReturn")}
             </Link>
           </div>
         </form>
@@ -193,6 +190,7 @@ function PreferenceChoice({
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
+        aria-label={title}
         className="mt-2 h-5 w-5 shrink-0 accent-primary"
       />
     </label>

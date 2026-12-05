@@ -1,12 +1,20 @@
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import type { Certificate } from "@/types/quiz";
-import { certificateCompletionText, getCertificateTier } from "@/lib/certificate-awards";
+import { getCertificateTier } from "@/lib/certificate-awards";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import i18n, { type Language } from "@/lib/i18n";
 
 type PdfColor = readonly [number, number, number];
+
+function getPdfLanguage(): Language {
+  const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0];
+  return language === "sw" || language === "fr" || language === "es" || language === "pt"
+    ? language
+    : "en";
+}
 
 async function logoDataUrl(size: number, opacity = 1): Promise<string | null> {
   if (typeof document === "undefined") return null;
@@ -260,6 +268,9 @@ async function buildCertificatePdf(
   options: { sample?: boolean } = {},
 ): Promise<{ blob: Blob; dataUri: string; filename: string }> {
   const isSample = options.sample === true;
+  const language = getPdfLanguage();
+  const text = (key: string, values?: Record<string, string | number>) =>
+    i18n.t(key, { lng: language, ...values });
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
@@ -292,7 +303,7 @@ async function buildCertificatePdf(
         : tier === "diamond"
           ? ([247, 251, 255] as const)
           : ([251, 252, 248] as const);
-  const issuedDate = new Intl.DateTimeFormat(undefined, {
+  const issuedDate = new Intl.DateTimeFormat(language, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -307,11 +318,11 @@ async function buildCertificatePdf(
       });
 
   doc.setProperties({
-    title: `Quitech Certificate - ${certificate.playerName}`,
-    subject: `${certificate.quizTitle} certificate of achievement`,
-    author: "Quitech, powered by SAPTech Uganda",
+    title: text("certPdfMetadataTitle", { name: certificate.playerName }),
+    subject: text("certPdfMetadataSubject", { quiz: certificate.quizTitle }),
+    author: text("certPdfMetadataAuthor"),
     creator: "Quitech",
-    keywords: "Quitech, certificate, achievement, SAPTech Uganda",
+    keywords: text("certPdfMetadataKeywords"),
   });
 
   setFillColor(doc, paper);
@@ -342,9 +353,9 @@ async function buildCertificatePdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(slate[0], slate[1], slate[2]);
-  doc.text("Learn, challenge & progress", logo ? 126 : 72, 92);
+  doc.text(text("certPdfLearnTagline"), logo ? 126 : 72, 92);
   doc.setFontSize(7.5);
-  doc.text("Powered by SAPTech Uganda", logo ? 126 : 72, 106);
+  doc.text(text("certPdfPoweredBy"), logo ? 126 : 72, 106);
 
   const badgeColor: PdfColor =
     tier === "diamond"
@@ -369,7 +380,9 @@ async function buildCertificatePdf(
   doc.setFontSize(8.5);
   doc.setTextColor(badgeColor[0], badgeColor[1], badgeColor[2]);
   doc.text(
-    isSample ? "SAMPLE - NOT VALID" : `${certificate.maxScore} QUESTIONS ANSWERED`,
+    isSample
+      ? text("certPdfSampleBadge")
+      : text("certPdfQuestionBadge", { count: certificate.maxScore }),
     width - 145,
     82,
     { align: "center" },
@@ -378,12 +391,12 @@ async function buildCertificatePdf(
   doc.setTextColor(slate[0], slate[1], slate[2]);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text("CERTIFICATE OF ACHIEVEMENT", width / 2, 132, { align: "center" });
+  doc.text(text("certPdfAchievementTitle"), width / 2, 132, { align: "center" });
   drawDivider(doc, width, 148, blue, gold);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);
-  doc.text("Presented with pride to", width / 2, 174, { align: "center" });
+  doc.text(text("certPdfPresentedWithPride"), width / 2, 174, { align: "center" });
 
   doc.setTextColor(navy[0], navy[1], navy[2]);
   doc.setFont("helvetica", "bold");
@@ -406,10 +419,17 @@ async function buildCertificatePdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(12);
   doc.setTextColor(slate[0], slate[1], slate[2]);
-  doc.text(certificateCompletionText(certificate), width / 2, nameBottom + 32, {
-    align: "center",
-    maxWidth: width - 240,
-  });
+  doc.text(
+    certificate.maxScore === 500
+      ? text("certPdfCompletionFull")
+      : text("certPdfCompletionQuiz", { count: certificate.maxScore }),
+    width / 2,
+    nameBottom + 32,
+    {
+      align: "center",
+      maxWidth: width - 240,
+    },
+  );
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
@@ -428,12 +448,7 @@ async function buildCertificatePdf(
   doc.setFont("helvetica", "italic");
   doc.setFontSize(10);
   doc.setTextColor(emerald[0], emerald[1], emerald[2]);
-  doc.text(
-    "Awarded in recognition of the learner's focused learning, persistence and achievement.",
-    width / 2,
-    357,
-    { align: "center" },
-  );
+  doc.text(text("certPdfAwardedRecognition"), width / 2, 357, { align: "center" });
 
   const detailY = 375;
   doc.setFillColor(255, 255, 255);
@@ -445,9 +460,9 @@ async function buildCertificatePdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(slate[0], slate[1], slate[2]);
-  doc.text("FINAL SCORE", width / 6, detailY + 20, { align: "center" });
-  doc.text("DATE ISSUED", width / 2, detailY + 20, { align: "center" });
-  doc.text("COUNTRY", (width / 6) * 5, detailY + 20, { align: "center" });
+  doc.text(text("certPdfFinalScore"), width / 6, detailY + 20, { align: "center" });
+  doc.text(text("certPdfDateIssued"), width / 2, detailY + 20, { align: "center" });
+  doc.text(text("certPdfCountry"), (width / 6) * 5, detailY + 20, { align: "center" });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
@@ -456,7 +471,7 @@ async function buildCertificatePdf(
   doc.setFontSize(11);
   doc.setTextColor(navy[0], navy[1], navy[2]);
   doc.text(issuedDate, width / 2, detailY + 44, { align: "center" });
-  doc.text(certificate.countryName ?? "Not provided", (width / 6) * 5, detailY + 44, {
+  doc.text(certificate.countryName ?? text("certPdfNotProvided"), (width / 6) * 5, detailY + 44, {
     align: "center",
     maxWidth: 160,
   });
@@ -480,17 +495,19 @@ async function buildCertificatePdf(
   doc.setFontSize(8);
   const verificationColor = isSample ? [185, 28, 28] : emerald;
   doc.setTextColor(verificationColor[0], verificationColor[1], verificationColor[2]);
-  doc.text(isSample ? "SAMPLE ONLY" : "VERIFIED ONLINE", 118, verifyY + 27);
+  doc.text(isSample ? text("certPdfSampleOnly") : text("certPdfVerifiedOnline"), 118, verifyY + 27);
   doc.setFontSize(11);
   doc.setTextColor(navy[0], navy[1], navy[2]);
-  doc.text(isSample ? "Not a real credential" : "Quitech Verification", 102, verifyY + 46);
+  doc.text(
+    isSample ? text("certPdfNotRealCredential") : text("certPdfVerification"),
+    102,
+    verifyY + 46,
+  );
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(slate[0], slate[1], slate[2]);
   doc.text(
-    isSample
-      ? "Demonstration of the certificate design"
-      : "Digitally issued and publicly verifiable",
+    isSample ? text("certPdfSampleDemonstration") : text("certPdfDigitallyVerifiable"),
     102,
     verifyY + 59,
   );
@@ -498,9 +515,14 @@ async function buildCertificatePdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(slate[0], slate[1], slate[2]);
-  doc.text(isSample ? "DEMO REFERENCE" : "CREDENTIAL ID", 496, verifyY + 22, {
-    align: "center",
-  });
+  doc.text(
+    isSample ? text("certPdfDemoReference") : text("certPdfCredentialId"),
+    496,
+    verifyY + 22,
+    {
+      align: "center",
+    },
+  );
   doc.setFontSize(12);
   doc.setTextColor(navy[0], navy[1], navy[2]);
   doc.text(
@@ -513,9 +535,7 @@ async function buildCertificatePdf(
   doc.setTextColor(slate[0], slate[1], slate[2]);
   doc.setFont("helvetica", "normal");
   doc.text(
-    isSample
-      ? "Sample only - cannot be used for verification"
-      : "Use this ID or scan the code to confirm authenticity",
+    isSample ? text("certPdfSampleCannotVerify") : text("certPdfUseIdOrScan"),
     496,
     verifyY + 58,
     { align: "center" },
@@ -531,18 +551,18 @@ async function buildCertificatePdf(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
     doc.setTextColor(slate[0], slate[1], slate[2]);
-    doc.text("SCAN TO VERIFY", qrX + qrSize / 2, verifyY + 65, { align: "center" });
+    doc.text(text("certPdfScanToVerify"), qrX + qrSize / 2, verifyY + 65, { align: "center" });
   } else {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.setTextColor(185, 28, 28);
-    doc.text("SAMPLE", 707, verifyY + 35, { align: "center" });
-    doc.text("NOT VALID", 707, verifyY + 48, { align: "center" });
+    doc.text(text("certPdfSampleOnly"), 707, verifyY + 35, { align: "center" });
+    doc.text(text("certPdfNotValid"), 707, verifyY + 48, { align: "center" });
   }
 
   const filename = isSample
-    ? `Quitech-${certificate.maxScore}-question-certificate-SAMPLE.pdf`
-    : `Quitech-certificate-${certificate.code}.pdf`;
+    ? text("certPdfFilenameSample", { count: certificate.maxScore })
+    : text("certPdfFilenameCertificate", { code: certificate.code });
 
   return {
     blob: doc.output("blob"),
@@ -587,9 +607,9 @@ export async function downloadCertificatePdf(
     recursive: true,
   });
   await Share.share({
-    title: "Your Quitech certificate",
-    text: "Here is your Quitech certificate.",
+    title: i18n.t("certPdfShareTitle", { lng: getPdfLanguage() }),
+    text: i18n.t("certPdfShareText", { lng: getPdfLanguage() }),
     files: [uri],
-    dialogTitle: "Save or share your certificate",
+    dialogTitle: i18n.t("certPdfShareDialogTitle", { lng: getPdfLanguage() }),
   });
 }

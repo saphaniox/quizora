@@ -5,6 +5,7 @@ import type {
   EmailTemplateData,
   EmailTemplateName,
 } from "../email/types.js";
+import { isLanguage, type Language } from "../language.js";
 
 export interface EmailPreferences {
   learningUpdates: boolean;
@@ -28,6 +29,17 @@ export interface QueuedEmailJob {
   category: EmailCategory;
   payload: EmailTemplateData;
   attempts: number;
+}
+
+export async function getPreferredLanguage(
+  userId: string,
+): Promise<Language | null> {
+  const result = await pool.query<{ preferred_language: string | null }>(
+    "SELECT preferred_language FROM users WHERE id = $1",
+    [userId],
+  );
+  const language = result.rows[0]?.preferred_language;
+  return isLanguage(language) ? language : null;
 }
 
 function preferencesFromRow(row: PreferenceRow): EmailPreferences {

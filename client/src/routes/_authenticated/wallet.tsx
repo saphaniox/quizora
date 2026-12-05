@@ -12,6 +12,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 import { clearAllLocalData, loadCertificates } from "@/lib/attempt-store";
 import {
@@ -39,14 +41,13 @@ import { enablePushNotifications } from "@/lib/native-services";
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({
     meta: [
-      { title: "Certificate wallet - Quitech" },
+      { title: `${i18n.t("walletMetaTitle")} - Quitech` },
       {
         name: "description",
-        content:
-          "Every Quitech certificate saved on this device, with a shareable verification link.",
+        content: i18n.t("walletMetaDescription"),
       },
-      { property: "og:title", content: "Certificate wallet - Quitech" },
-      { property: "og:description", content: "View and verify certificates earned on Quitech." },
+      { property: "og:title", content: `${i18n.t("walletMetaTitle")} - Quitech` },
+      { property: "og:description", content: i18n.t("walletOgDescription") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -55,6 +56,7 @@ export const Route = createFileRoute("/_authenticated/wallet")({
 });
 
 function WalletPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
@@ -104,8 +106,8 @@ function WalletPage() {
           })
           .catch(() => {
             if (alive) {
-              notifications.error("We couldn’t load your notification choice", {
-                description: "Please refresh the page and try again.",
+              notifications.error(i18n.t("walletLoadNotificationsError"), {
+                description: i18n.t("walletRefreshRetry"),
               });
             }
           })
@@ -119,8 +121,8 @@ function WalletPage() {
             })
             .catch(() => {
               if (alive) {
-                notifications.error("We couldn’t load your email choices", {
-                  description: "Please refresh the page and try again.",
+                notifications.error(i18n.t("walletLoadEmailError"), {
+                  description: i18n.t("walletRefreshRetry"),
                 });
               }
             });
@@ -131,16 +133,16 @@ function WalletPage() {
           })
           .catch(() => {
             if (alive) {
-              notifications.error("We couldn’t load your certificates", {
-                description: "Please refresh the page and try again.",
+              notifications.error(i18n.t("walletLoadCertificatesError"), {
+                description: i18n.t("walletRefreshRetry"),
               });
             }
           });
       })
       .catch(() => {
         if (alive) {
-          notifications.error("We couldn’t load your account details", {
-            description: "Please refresh the page and try again.",
+          notifications.error(i18n.t("walletLoadAccountError"), {
+            description: i18n.t("walletRefreshRetry"),
           });
         }
       })
@@ -162,11 +164,11 @@ function WalletPage() {
       const result = await updateCurrentUser(displayName);
       setUser(result.user);
       queryClient.setQueryData(["auth", "me"], { user: result.user });
-      notifications.success("Your profile is up to date");
-    } catch (failure) {
-      const message =
-        failure instanceof Error ? failure.message : "Please try again in a little while.";
-      notifications.error("We couldn’t update your profile", { description: message });
+      notifications.success(t("walletProfileUpdated"));
+    } catch {
+      notifications.error(t("walletProfileUpdateError"), {
+        description: t("walletTryAgainSoon"),
+      });
     } finally {
       setSavingProfile(false);
     }
@@ -197,10 +199,10 @@ function WalletPage() {
           recursive: true,
         });
         await Share.share({
-          title: "Your Quitech account data",
-          text: "Here is your Quitech account data.",
+          title: t("walletShareTitle"),
+          text: t("walletShareText"),
           url: uri,
-          dialogTitle: "Save or share your account data",
+          dialogTitle: t("walletShareDialogTitle"),
         });
       } else {
         const blob = new Blob([json], { type: "application/json" });
@@ -211,13 +213,12 @@ function WalletPage() {
         link.click();
         URL.revokeObjectURL(url);
       }
-      notifications.success("Your account copy is ready", {
-        description: "You can find the downloaded file on your device.",
+      notifications.success(t("walletExportReady"), {
+        description: t("walletExportReadyDescription"),
       });
-    } catch (failure) {
-      notifications.error("We couldn’t prepare your account copy", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("walletExportError"), {
+        description: t("walletTryAgainSoon"),
       });
     } finally {
       setExportingData(false);
@@ -237,13 +238,12 @@ function WalletPage() {
       }
       setCurrentPassword("");
       setNewPassword("");
-      notifications.success("Your password has been changed", {
-        description: "You’re all set to keep using your account.",
+      notifications.success(t("walletPasswordChanged"), {
+        description: t("walletPasswordChangedDescription"),
       });
-    } catch (failure) {
-      notifications.error("We couldn’t change your password", {
-        description:
-          failure instanceof Error ? failure.message : "Check your current password and try again.",
+    } catch {
+      notifications.error(t("walletPasswordChangeError"), {
+        description: t("walletCheckCurrentPassword"),
       });
     } finally {
       setSavingPassword(false);
@@ -256,10 +256,10 @@ function WalletPage() {
     try {
       const result = await saveEmailPreferences(emailPreferences);
       setEmailPreferences(result.preferences);
-      notifications.success("Your email choices are saved");
-    } catch (failure) {
-      notifications.error("We could not save your email choices", {
-        description: failure instanceof Error ? failure.message : "Please try again shortly.",
+      notifications.success(t("prefsSaved"));
+    } catch {
+      notifications.error(t("prefsSaveError"), {
+        description: t("walletTryAgainSoon"),
       });
     } finally {
       setSavingEmailPreferences(false);
@@ -273,9 +273,8 @@ function WalletPage() {
       if (enabled) {
         const permissionGranted = await enablePushNotifications(true);
         if (!permissionGranted) {
-          notifications.error("Notifications are still turned off on this device", {
-            description:
-              "You can allow them in your device settings, then switch them on here whenever you like.",
+          notifications.error(t("walletNotificationsPermissionError"), {
+            description: t("walletNotificationsPermissionHelp"),
           });
           return;
         }
@@ -283,26 +282,28 @@ function WalletPage() {
       const result = await savePushNotificationPreference(enabled);
       setPushNotificationsEnabled(result.enabled);
       notifications.success(
-        enabled ? "We’ll keep you posted" : "Push notifications are turned off",
+        enabled ? t("walletNotificationsEnabled") : t("walletNotificationsDisabled"),
         {
           description: enabled
-            ? "We’ll send helpful updates to this device."
-            : "You can turn them back on here any time.",
+            ? t("walletNotificationsEnabledDescription")
+            : t("walletNotificationsDisabledDescription"),
         },
       );
-    } catch (failure) {
-      notifications.error("We couldn’t update your notification choice", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("walletNotificationsUpdateError"), {
+        description: t("walletTryAgainSoon"),
       });
     } finally {
       setSavingPushPreferences(false);
     }
   };
 
+  const deletionPhrase = t("walletDeletionPhrase");
   const canDelete =
-    Boolean(user) && confirmation.trim().toLowerCase() === "delete my account" && !deleting;
-  const accountContact = user?.email ?? user?.phoneE164 ?? "No contact saved";
+    Boolean(user) &&
+    confirmation.trim().toLocaleLowerCase() === deletionPhrase.toLocaleLowerCase() &&
+    !deleting;
+  const accountContact = user?.email ?? user?.phoneE164 ?? t("walletNoContactSaved");
 
   const handleDelete = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -315,16 +316,16 @@ function WalletPage() {
       queryClient.setQueryData(["auth", "me"], { user: null });
       setDeleteOpen(false);
       setConfirmation("");
-      notifications.success("Your account has been deleted", {
-        description: "We’re signing you out now.",
+      notifications.success(t("walletAccountDeleted"), {
+        description: t("walletSigningOut"),
       });
       window.setTimeout(() => {
         void navigate({ to: "/", replace: true });
       }, 900);
-    } catch (failure) {
-      const message =
-        failure instanceof Error ? failure.message : "Please try again in a little while.";
-      notifications.error("We couldn’t delete your account", { description: message });
+    } catch {
+      notifications.error(t("walletDeleteAccountError"), {
+        description: t("walletTryAgainSoon"),
+      });
     } finally {
       setDeleting(false);
     }
@@ -337,10 +338,10 @@ function WalletPage() {
       setUser(null);
       queryClient.setQueryData(["auth", "me"], { user: null });
       void navigate({ to: "/", replace: true });
-    } catch (failure) {
-      const message =
-        failure instanceof Error ? failure.message : "Please try again in a little while.";
-      notifications.error("We couldn’t sign you out", { description: message });
+    } catch {
+      notifications.error(t("walletSignOutError"), {
+        description: t("walletTryAgainSoon"),
+      });
     } finally {
       setSigningOut(false);
     }
@@ -352,11 +353,9 @@ function WalletPage() {
         <ShieldCheck className="h-6 w-6 text-primary" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Account &amp; certificate wallet
+            {t("walletHeading")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your account and certificates earned on this device.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("walletIntro")}</p>
         </div>
       </div>
 
@@ -366,7 +365,7 @@ function WalletPage() {
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
                 <Settings className="h-4 w-4 text-primary" />
-                Account settings
+                {t("walletAccountSettings")}
               </div>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
@@ -380,21 +379,19 @@ function WalletPage() {
                 </div>
                 {user.role === "admin" && (
                   <span className="w-fit rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    Admin
+                    {t("walletAdminRole")}
                   </span>
                 )}
               </div>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Manage the account attached to this certificate wallet. Deleting your account
-                removes your login account and active sessions; submitted certificate and
-                leaderboard records can be reviewed through privacy support.
+                {t("walletAccountExplanation")}
               </p>
               <form onSubmit={(event) => void handleProfileSave(event)} className="mt-5 max-w-md">
                 <label
                   htmlFor="wallet-display-name"
                   className="block text-sm font-medium text-foreground"
                 >
-                  Display name
+                  {t("walletDisplayName")}
                 </label>
                 <div className="mt-2 flex gap-2">
                   <input
@@ -409,7 +406,7 @@ function WalletPage() {
                     disabled={savingProfile || !displayName.trim()}
                     className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                   >
-                    {savingProfile ? "Saving..." : "Save"}
+                    {savingProfile ? t("walletSaving") : t("walletSave")}
                   </button>
                 </div>
               </form>
@@ -417,7 +414,7 @@ function WalletPage() {
                 to="/delete-data"
                 className="mt-4 inline-flex text-sm font-medium text-primary hover:underline"
               >
-                Request data deletion
+                {t("walletRequestDataDeletion")}
               </Link>
               <button
                 type="button"
@@ -425,17 +422,16 @@ function WalletPage() {
                 disabled={exportingData}
                 className="mt-3 inline-flex text-left text-sm font-medium text-primary hover:underline disabled:opacity-60"
               >
-                {exportingData ? "Getting your data ready..." : "Download a copy of my data"}
+                {exportingData ? t("walletPreparingData") : t("walletDownloadData")}
               </button>
               <form
                 onSubmit={(event) => void handlePasswordChange(event)}
                 className="mt-5 max-w-md rounded-lg border border-border bg-secondary/30 p-4"
               >
-                <p className="text-sm font-semibold text-foreground">Change your password</p>
+                <p className="text-sm font-semibold text-foreground">{t("walletChangePassword")}</p>
                 {user.mustChangePassword && (
                   <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-                    Your administrator gave you a temporary password. Please choose your own before
-                    continuing.
+                    {t("walletTemporaryPasswordNotice")}
                   </p>
                 )}
                 <input
@@ -444,7 +440,8 @@ function WalletPage() {
                   minLength={8}
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
-                  placeholder="Current password"
+                  placeholder={t("walletCurrentPassword")}
+                  aria-label={t("walletCurrentPassword")}
                   className="mt-3 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
                 <input
@@ -453,7 +450,8 @@ function WalletPage() {
                   minLength={8}
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
-                  placeholder="New password (8+ characters)"
+                  placeholder={t("walletNewPassword")}
+                  aria-label={t("walletNewPassword")}
                   className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
                 <button
@@ -461,7 +459,7 @@ function WalletPage() {
                   disabled={savingPassword || newPassword.length < 8}
                   className="mt-3 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
                 >
-                  {savingPassword ? "Changing..." : "Change password"}
+                  {savingPassword ? t("walletChanging") : t("walletChangePassword")}
                 </button>
               </form>
 
@@ -469,14 +467,14 @@ function WalletPage() {
                 <div className="mt-5 max-w-md border-t border-border pt-5">
                   <div className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-primary" />
-                    <p className="text-sm font-semibold text-foreground">Email choices</p>
+                    <p className="text-sm font-semibold text-foreground">{t("prefsHeading")}</p>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    Choose what feels useful. Account and security messages always stay on.
+                    {t("walletEmailChoicesDescription")}
                   </p>
                   <div className="mt-3 space-y-3">
                     <WalletEmailChoice
-                      label="Learning updates"
+                      label={t("prefsLearningTitle")}
                       checked={emailPreferences.learningUpdates}
                       onChange={(learningUpdates) =>
                         setEmailPreferences((current) =>
@@ -485,7 +483,7 @@ function WalletPage() {
                       }
                     />
                     <WalletEmailChoice
-                      label="Gentle reminders"
+                      label={t("prefsRemindersTitle")}
                       checked={emailPreferences.reminders}
                       onChange={(reminders) =>
                         setEmailPreferences((current) =>
@@ -494,7 +492,7 @@ function WalletPage() {
                       }
                     />
                     <WalletEmailChoice
-                      label="Quitech news"
+                      label={t("prefsProductTitle")}
                       checked={emailPreferences.productUpdates}
                       onChange={(productUpdates) =>
                         setEmailPreferences((current) =>
@@ -510,30 +508,31 @@ function WalletPage() {
                     className="mt-4 inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60"
                   >
                     {savingEmailPreferences && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Save email choices
+                    {savingEmailPreferences ? t("prefsSaving") : t("prefsSave")}
                   </button>
                 </div>
               )}
               <div className="mt-5 max-w-md border-t border-border pt-5">
                 <div className="flex items-center gap-2">
                   <Settings className="h-4 w-4 text-primary" />
-                  <p className="text-sm font-semibold text-foreground">Helpful updates</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {t("walletHelpfulUpdates")}
+                  </p>
                 </div>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  We’ll let you know about quiz results, unfinished quizzes, and important account
-                  updates. You can turn these off any time.
+                  {t("walletHelpfulUpdatesDescription")}
                 </p>
                 {!Capacitor.isNativePlatform() && (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Device notifications are available in the Android and iOS app.
+                    {t("walletDeviceNotificationsAppOnly")}
                   </p>
                 )}
                 <div className="mt-3">
                   <WalletEmailChoice
                     label={
                       savingPushPreferences
-                        ? "Saving your choice..."
-                        : "Send me helpful notifications"
+                        ? t("walletSavingChoice")
+                        : t("walletEnableNotifications")
                     }
                     checked={pushNotificationsEnabled}
                     disabled={
@@ -553,22 +552,20 @@ function WalletPage() {
       {loadingUser && (
         <div className="mt-8 flex items-center gap-2 rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading account details...
+          {t("walletLoadingAccount")}
         </div>
       )}
 
       {certificates.length === 0 ? (
         <div className="mt-10 rounded-lg border border-dashed border-border p-8 text-center sm:p-10">
           <Award className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 font-medium text-foreground">No certificates yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Complete a full section and score 80% or higher to earn your first one.
-          </p>
+          <p className="mt-3 font-medium text-foreground">{t("walletNoCertificates")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("walletFirstCertificateHint")}</p>
           <Link
             to="/"
             className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Browse sections
+            {t("walletBrowseSections")}
           </Link>
         </div>
       ) : (
@@ -587,7 +584,10 @@ function WalletPage() {
                 {certificate.quizTitle}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {certificate.category} - {certificate.percentage}% score
+                {t("walletCertificateScore", {
+                  category: certificate.category,
+                  percentage: certificate.percentage,
+                })}
               </p>
               <p className="mt-4 break-all font-mono text-xs text-muted-foreground">
                 {certificate.code}
@@ -611,7 +611,7 @@ function WalletPage() {
               ) : (
                 <LogOut className="h-4 w-4" />
               )}
-              Sign out
+              {t("walletSignOut")}
             </button>
             <button
               type="button"
@@ -622,7 +622,7 @@ function WalletPage() {
               className="inline-flex items-center justify-center gap-2 rounded-md border border-destructive/30 bg-background px-4 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" />
-              Delete account
+              {t("walletDeleteAccount")}
             </button>
           </div>
 
@@ -634,21 +634,23 @@ function WalletPage() {
               <div className="flex items-start gap-3">
                 <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground">Confirm account deletion</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {t("walletConfirmDeletion")}
+                  </p>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    This permanently removes your login account and active sessions. Type the phrase
-                    below to unlock the final delete button.
+                    {t("walletDeletionWarning")}
                   </p>
                   <label
                     htmlFor="wallet-delete-confirmation"
                     className="mt-4 block text-sm font-medium text-foreground"
                   >
-                    Type "delete my account" to confirm
+                    {t("walletTypePhrase", { phrase: deletionPhrase })}
                   </label>
                   <input
                     id="wallet-delete-confirmation"
                     value={confirmation}
                     onChange={(event) => setConfirmation(event.target.value)}
+                    placeholder={deletionPhrase}
                     autoComplete="off"
                     className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
@@ -663,7 +665,7 @@ function WalletPage() {
                       ) : (
                         <Trash2 className="h-4 w-4" />
                       )}
-                      Permanently delete
+                      {deleting ? t("walletDeleting") : t("walletPermanentlyDelete")}
                     </button>
                     <button
                       type="button"
@@ -673,7 +675,7 @@ function WalletPage() {
                       }}
                       className="rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
                     >
-                      Cancel
+                      {t("walletCancel")}
                     </button>
                   </div>
                 </div>

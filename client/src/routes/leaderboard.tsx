@@ -7,6 +7,7 @@ import { CountrySelect } from "@/components/CountrySelect";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
 import { cn } from "@/lib/utils";
 import type { CountryDialCode } from "@/lib/countries";
+import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/leaderboard")({
 });
 
 function LeaderboardPage() {
+  const { t } = useTranslation();
   const [levelId, setLevelId] = useState<string>("");
   const [country, setCountry] = useState<CountryDialCode | null>(null);
 
@@ -49,12 +51,11 @@ function LeaderboardPage() {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="flex items-center gap-3">
         <Trophy className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Leaderboard</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {t("leaderboard")}
+        </h1>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Everyone's best score is shown first. Ties go to the fastest completion time. Choose a level
-        or country to narrow the list.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("leaderboardHint")}</p>
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <button
@@ -67,7 +68,7 @@ function LeaderboardPage() {
               : "border-border bg-card text-muted-foreground hover:text-foreground",
           )}
         >
-          All levels
+          {t("allLevels")}
         </button>
         {levels.map((level) => (
           <button
@@ -88,10 +89,10 @@ function LeaderboardPage() {
       <div className="mt-4 max-w-xs">
         <CountrySelect
           id="leaderboard-country"
-          label="Show scores from"
+          label={t("showScoresFrom")}
           value={country}
           onChange={setCountry}
-          placeholder="All countries"
+          placeholder={t("allCountries")}
           allowEmpty
         />
       </div>
@@ -101,10 +102,8 @@ function LeaderboardPage() {
           <div className="h-64 animate-pulse rounded-lg border border-border bg-muted/40" />
         ) : entries.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center sm:p-12">
-            <p className="font-medium text-foreground">No scores match these filters yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try another level or country, or be the first to complete a quiz here.
-            </p>
+            <p className="font-medium text-foreground">{t("noScoresMatch")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("tryAnotherLeaderboardFilter")}</p>
           </div>
         ) : (
           <LeaderboardTable entries={entries} />

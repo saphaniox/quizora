@@ -30,6 +30,7 @@ const sampleData = {
   submitterEmail: "learner@example.com",
   status: "resolved",
   role: "user",
+  time: "2026-12-05T12:00:00.000Z",
   temporaryPassword: "sample-only-password",
   version: "2.0.0",
   topic: "Digital skills",
@@ -45,7 +46,7 @@ test("every email renders branded HTML and a plain-text fallback", () => {
   for (const name of emailTemplateNames) {
     const email = buildEmailTemplate(
       name,
-      sampleData,
+      { ...sampleData, language: "en" },
       "https://quitech.online/email-preferences?token=sample",
     );
     assert.ok(email.subject.trim().length > 4, `${name} needs a subject`);
@@ -59,7 +60,181 @@ test("every email renders branded HTML and a plain-text fallback", () => {
   }
 });
 
+test("all built-in templates render in every supported locale without English defaults", () => {
+  const locales = {
+    sw: {
+      tagline: "Jifunze, shindana na uendelee",
+      help: "Unahitaji msaada?",
+      privacy: "Sera ya Faragha",
+      terms: "Masharti ya Huduma",
+      preferences: "Dhibiti mapendeleo ya barua pepe",
+      footer: "Imewezeshwa na",
+    },
+    fr: {
+      tagline: "Apprendre, relever des défis et progresser",
+      help: "Besoin d’aide ?",
+      privacy: "Politique de confidentialité",
+      terms: "Conditions d’utilisation",
+      preferences: "Gérer les préférences e-mail",
+      footer: "Propulsé par",
+    },
+    es: {
+      tagline: "Aprende, supérate y progresa",
+      help: "¿Necesitas ayuda?",
+      privacy: "Política de privacidad",
+      terms: "Términos del servicio",
+      preferences: "Gestionar preferencias de correo",
+      footer: "Con tecnología de",
+    },
+    pt: {
+      tagline: "Aprenda, desafie-se e progrida",
+      help: "Precisa de ajuda?",
+      privacy: "Política de privacidade",
+      terms: "Termos de serviço",
+      preferences: "Gerir preferências de e-mail",
+      footer: "Desenvolvido por",
+    },
+  };
+  const defaultData = { ...sampleData, feedbackMessage: "Learner-supplied feedback." };
+  delete defaultData.subject;
+  delete defaultData.title;
+  delete defaultData.message;
+  delete defaultData.actionLabel;
+  const englishCopy = new Map(
+    emailTemplateNames.map((name) => [
+      name,
+      buildEmailTemplate(name, { ...defaultData, language: "en" }).text,
+    ]),
+  );
+
+  for (const [language, shared] of Object.entries(locales)) {
+    for (const name of emailTemplateNames) {
+      const email = buildEmailTemplate(
+        name,
+        { ...defaultData, language },
+        "https://quitech.online/email-preferences?token=sample",
+      );
+      assert.ok(email.html.includes(`<html lang="${language}">`), name);
+      assert.ok(email.html.includes(shared.tagline), `${name} tagline`);
+      assert.ok(email.html.includes(shared.help), `${name} support`);
+      assert.ok(email.html.includes(shared.privacy), `${name} privacy`);
+      assert.ok(email.html.includes(shared.terms), `${name} terms`);
+      assert.ok(email.html.includes(shared.footer), `${name} footer`);
+      assert.ok(email.text.includes(shared.help), `${name} text support`);
+      assert.ok(email.text.includes(shared.privacy), `${name} text privacy`);
+      assert.ok(email.text.includes(shared.terms), `${name} text terms`);
+      assert.ok(email.text.includes(shared.footer), `${name} text footer`);
+      if (email.headers?.["List-Unsubscribe"]) {
+        assert.ok(email.html.includes(shared.preferences));
+        assert.ok(email.text.includes(shared.preferences));
+      }
+      assert.doesNotMatch(
+        email.html,
+        /<html lang="en">|Learn, challenge &amp; progress|Privacy Policy|Terms of Service|Need a hand\?/,
+        `${name} leaked shared English copy`,
+      );
+      assert.doesNotMatch(email.text, /Privacy Policy|Terms of Service|Need a hand\?/);
+      assert.ok(email.subject.trim().length > 4, `${name}/${language} needs a subject`);
+      assert.ok(email.text.trim().length > 30, `${name}/${language} needs text`);
+      assert.equal(email.category, buildEmailTemplate(name, sampleData).category);
+
+      const englishLines = englishCopy.get(name).split("\n").filter(Boolean);
+      for (const line of englishLines) {
+        if (
+          line.includes(defaultData.feedbackMessage) ||
+          /^https?:\/\//.test(line) ||
+          line === `Quitech: https://quitech.online/`
+        ) {
+          continue;
+        }
+        assert.ok(!email.text.includes(line), `${name}/${language} retained "${line}"`);
+      }
+
+      const englishHtml = buildEmailTemplate(
+        name,
+        { ...defaultData, language: "en" },
+      ).html;
+      const localeHtml = email.html;
+      const htmlTextNodes = (html) =>
+        [...html.matchAll(/>([^<>]+)</g)]
+          .map((match) =>
+            match[1]
+              .replace(/&amp;/g, "&")
+              .replace(/&lt;/g, "<")
+              .replace(/&gt;/g, ">")
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .trim(),
+          )
+          .filter((node) => Boolean(node) && !/^[.,:;!?·]+$/.test(node));
+      const dynamicValues = new Set(
+        Object.values(defaultData).map(String),
+      );
+      for (const node of htmlTextNodes(englishHtml)) {
+        if (
+          dynamicValues.has(node) ||
+          node.startsWith("&") ||
+          node.includes("@") ||
+          /^\d+(?:\/\d+)?%?$/.test(node) ||
+          /^\d+\/\d+ \(\d+%\)$/.test(node) ||
+          /^#\d+$/.test(node) ||
+          node === "Quitech" ||
+          node === "quitech.online" ||
+          node === "SAPTech Uganda"
+        ) {
+          continue;
+        }
+        assert.ok(
+          !htmlTextNodes(localeHtml).includes(node),
+          `${name}/${language} HTML retained "${node}"`,
+        );
+      }
+    }
+  }
+});
+
+test("absent or invalid language defaults to English", () => {
+  const english = buildEmailTemplate("welcome", sampleData);
+  const absent = buildEmailTemplate("welcome", {
+    ...sampleData,
+    language: undefined,
+  });
+  const invalid = buildEmailTemplate("welcome", {
+    ...sampleData,
+    language: "de",
+  });
+  assert.equal(absent.subject, english.subject);
+  assert.equal(invalid.subject, english.subject);
+  assert.match(invalid.html, /<html lang="en">/);
+  assert.match(invalid.html, /Learn, challenge &amp; progress/);
+});
+
 test("certificate emails identify Gold, Platinum, and Diamond awards", () => {
+  const localizedAwards = {
+    sw: ["Dhahabu", "Platinamu", "Almasi"],
+    fr: ["Or", "Platine", "Diamant"],
+    es: ["Oro", "Platino", "Diamante"],
+    pt: ["Ouro", "Platina", "Diamante"],
+  };
+  for (const [language, awards] of Object.entries(localizedAwards)) {
+    for (const [tier, award] of [
+      ["gold", awards[0]],
+      ["platinum", awards[1]],
+      ["diamond", awards[2]],
+    ]) {
+      const localized = buildEmailTemplate("certificateEarned", {
+        ...sampleData,
+        language,
+        certificateTier: tier,
+        maxScore: 100,
+        score: 88,
+        percentage: 88,
+      });
+      assert.ok(localized.subject.includes(award), `${language}/${tier}`);
+      assert.doesNotMatch(localized.subject, /Gold|Platinum|Diamond/);
+    }
+  }
+
   const gold = buildEmailTemplate("certificateEarned", {
     ...sampleData,
     certificateTier: "gold",

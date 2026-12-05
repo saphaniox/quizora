@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { offlineCatalogue } from "@/lib/offline-catalogue";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
 import { notifications } from "@/lib/notifications";
+import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,12 +65,13 @@ export const Route = createFileRoute("/")({
 });
 
 const practiceNotes = [
-  { icon: CheckCircle2, text: "Start with a short round" },
-  { icon: RefreshCw, text: "Review what you missed" },
-  { icon: HeartHandshake, text: "Save proof when you are ready" },
+  { icon: CheckCircle2, key: "practiceNoteStart" },
+  { icon: RefreshCw, key: "practiceNoteReview" },
+  { icon: HeartHandshake, key: "practiceNoteSave" },
 ] as const;
 
 function HomePage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["levels"],
@@ -130,9 +132,8 @@ function HomePage() {
       });
       queryClient.setQueryData(["learner-settings"], { settings: updated });
     } catch (failure) {
-      notifications.error("We couldn’t update your weekly goal", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+      notifications.error(t("couldntUpdateWeeklyGoal"), {
+        description: failure instanceof Error ? failure.message : t("tryAgainSoon"),
       });
     }
   };
@@ -166,17 +167,15 @@ function HomePage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             {data
-              ? `${data.totalQuestions.toLocaleString()} practice questions`
-              : "Thousands of practice questions"}{" "}
-            for learners 13+
+              ? t("homeQuestionCount", { count: data.totalQuestions.toLocaleString() })
+              : t("homeQuestionFallback")}{" "}
+            {t("learnersAge")}
           </span>
           <h1 className="mt-5 max-w-3xl text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Learn, challenge, and keep your progress moving.
+            {t("homeHeadline")}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Quitech is built for the person coming back after a long day, the student preparing for
-            a test, and the curious mind that just wants to know more. Pick a section, take a
-            focused round, and keep evidence of the progress you earn.
+            {t("homeIntro")}
           </p>
 
           {showAuthActions && (
@@ -187,7 +186,7 @@ function HomePage() {
                 className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 <UserPlus className="h-4 w-4" />
-                Create free account (optional)
+                {t("createFreeAccount")}
               </Link>
               <Link
                 to="/auth"
@@ -200,26 +199,26 @@ function HomePage() {
           )}
 
           <div className="mt-6 flex max-w-3xl flex-wrap gap-2">
-            {practiceNotes.map(({ icon: Icon, text }) => (
+            {practiceNotes.map(({ icon: Icon, key }) => (
               <span
-                key={text}
+                key={key}
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur"
               >
                 <Icon className="h-3.5 w-3.5 text-primary" />
-                {text}
+                {t(key)}
               </span>
             ))}
           </div>
 
           <dl className="mt-10 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
             {[
-              { icon: GraduationCap, label: "Learning paths", value: levels.length || "5" },
+              { icon: GraduationCap, label: t("learningPaths"), value: levels.length || "5" },
               {
                 icon: Users,
-                label: "Quiz sections",
+                label: t("quizSections"),
                 value: levels.reduce((n, l) => n + l.sections.length, 0) || "-",
               },
-              { icon: Award, label: "Certificate pass mark", value: "80%" },
+              { icon: Award, label: t("certificatePassMark"), value: "80%" },
             ].map(({ icon: Icon, label, value }) => (
               <div
                 key={label}
@@ -240,25 +239,30 @@ function HomePage() {
         <section className="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
           <div className="rounded-lg border border-primary/25 bg-primary/5 p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-              A good next step
+              {t("nextStep")}
             </p>
             <h2 className="mt-2 text-xl font-semibold text-foreground">
               {savedQuiz
-                ? "Pick up where you left off"
+                ? t("nextPickUp")
                 : dueReviewCount
-                  ? "Strengthen what you missed"
+                  ? t("nextStrengthen")
                   : recentQuiz
-                    ? "Build on your last quiz"
-                    : "Choose your first practice"}
+                    ? t("nextBuild")
+                    : t("nextChoose")}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {savedQuiz
-                ? "Your unfinished quiz is saved to your account."
+                ? t("unfinishedQuizSaved")
                 : dueReviewCount
-                  ? `${dueReviewCount} question${dueReviewCount === 1 ? "" : "s"} ready for review.`
+                  ? t(
+                      dueReviewCount === 1
+                        ? "oneQuestionReadyForReview"
+                        : "questionsReadyForReview",
+                      { count: dueReviewCount },
+                    )
                   : recentQuiz
-                    ? `Continue practising ${recentQuiz.quizTitle}.`
-                    : "A short round is an easy way to get started."}
+                    ? t("continuePractising", { title: recentQuiz.quizTitle })
+                    : t("quickRoundToStart")}
             </p>
             {savedQuiz ? (
               <a
@@ -269,14 +273,14 @@ function HomePage() {
                 }`}
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Resume quiz <ArrowRight className="h-4 w-4" />
+                {t("resumeQuiz")} <ArrowRight className="h-4 w-4" />
               </a>
             ) : dueReviewCount ? (
               <Link
                 to="/revision"
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Review now <ArrowRight className="h-4 w-4" />
+                {t("reviewNow")} <ArrowRight className="h-4 w-4" />
               </Link>
             ) : recentQuiz ? (
               <Link
@@ -284,7 +288,7 @@ function HomePage() {
                 params={{ id: recentQuiz.quizId }}
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Practise again <ArrowRight className="h-4 w-4" />
+                {t("practiseAgain")} <ArrowRight className="h-4 w-4" />
               </Link>
             ) : firstQuiz ? (
               <Link
@@ -292,7 +296,7 @@ function HomePage() {
                 params={{ id: firstQuiz.id }}
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Start a quick round <ArrowRight className="h-4 w-4" />
+                {t("startQuickRound")} <ArrowRight className="h-4 w-4" />
               </Link>
             ) : null}
           </div>
@@ -300,18 +304,20 @@ function HomePage() {
           <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center gap-2">
               <Target className="h-5 w-5 text-primary" />
-              <h2 className="font-semibold text-foreground">Weekly goal</h2>
+              <h2 className="font-semibold text-foreground">{t("weeklyGoal")}</h2>
             </div>
             {learnerSettings.data ? (
               <>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {learnerSettings.data.settings.weeklyCompleted} of{" "}
-                  {learnerSettings.data.settings.weeklyGoal} quizzes completed this week
+                  {t("weeklyQuizzesCompleted", {
+                    completed: learnerSettings.data.settings.weeklyCompleted,
+                    goal: learnerSettings.data.settings.weeklyGoal,
+                  })}
                 </p>
                 <div
                   className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"
                   role="progressbar"
-                  aria-label="Weekly quiz goal progress"
+                  aria-label={t("weeklyGoalProgress")}
                   aria-valuemin={0}
                   aria-valuemax={learnerSettings.data.settings.weeklyGoal}
                   aria-valuenow={Math.min(
@@ -331,7 +337,7 @@ function HomePage() {
                     }}
                   />
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2" aria-label="Set weekly quiz goal">
+                <div className="mt-4 flex flex-wrap gap-2" aria-label={t("setWeeklyGoal")}>
                   {[1, 3, 5, 7].map((goal) => (
                     <button
                       key={goal}
@@ -345,16 +351,14 @@ function HomePage() {
                           : "border-border text-muted-foreground hover:border-primary/40",
                       )}
                     >
-                      {goal} / week
+                      {t("quizzesPerWeek", { count: goal })}
                     </button>
                   ))}
                 </div>
               </>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                {learnerSettings.isError
-                  ? "Your goal couldn’t load. It will be available when you’re back online."
-                  : "Loading your account goal…"}
+                {learnerSettings.isError ? t("goalUnavailable") : t("goalLoading")}
               </p>
             )}
           </div>
@@ -363,38 +367,38 @@ function HomePage() {
 
       <section
         className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-2 sm:px-6 xl:grid-cols-4 lg:px-8"
-        aria-label="Learning tools"
+        aria-label={t("learningTools")}
       >
         {[
           {
             to: "/learn",
             icon: BookOpenCheck,
-            title: "Study a lesson",
-            copy: "Choose a course and learn the topic before you practise.",
+            title: "studyLesson",
+            copy: "chooseCourse",
           },
           {
             to: "/daily-challenge",
             icon: CalendarDays,
-            title: "Daily challenge",
-            copy: "Try a focused quiz round for today.",
+            title: "dailyChallenge",
+            copy: "focusedQuiz",
           },
           {
             to: "/study-guides",
             icon: BookOpen,
-            title: "Study guides",
-            copy: "Build a steady, effective study routine.",
+            title: "studyGuides",
+            copy: "steadyRoutine",
           },
           {
             to: "/revision-notes",
             icon: BookOpenCheck,
-            title: "Revision notes",
-            copy: "Refresh key ideas before you practise.",
+            title: "revisionNotes",
+            copy: "refreshIdeas",
           },
           {
             to: "/revision",
             icon: RotateCcw,
-            title: "Revision queue",
-            copy: "Review missed questions on a spaced schedule.",
+            title: "revisionQueue",
+            copy: "missedQuestions",
           },
         ].map(({ to, icon: Icon, title, copy }) => (
           <Link
@@ -406,8 +410,8 @@ function HomePage() {
               <Icon className="h-5 w-5" />
             </span>
             <span className="min-w-0">
-              <span className="block font-semibold text-foreground">{title}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{copy}</span>
+              <span className="block font-semibold text-foreground">{t(title)}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{t(copy)}</span>
             </span>
           </Link>
         ))}
@@ -430,21 +434,18 @@ function HomePage() {
             <div className="flex flex-col gap-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                  Browse the catalogue
+                  {t("browseCatalogue")}
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-                  What would you like to strengthen today?
+                  {t("catalogueHeadline")}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Choose a quick refresh, school practice, career growth, or a topic you simply want
-                  to understand better. You can start quietly and build from there.
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{t("catalogueDescription")}</p>
               </div>
 
               <div
                 className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 role="tablist"
-                aria-label="Quiz categories"
+                aria-label={t("quizCategories")}
               >
                 {levels.map((level, index) => {
                   const Icon = categoryIcons[index % categoryIcons.length] ?? Layers3;
@@ -501,8 +502,8 @@ function HomePage() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search a subject or skill..."
-                  aria-label="Search a subject or skill"
+                  placeholder={t("searchSubjectSkill")}
+                  aria-label={t("searchSubjectSkill")}
                   className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
@@ -513,15 +514,17 @@ function HomePage() {
                 <div className="flex items-end justify-between gap-4">
                   <div>
                     <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                      {currentLevel.name} quizzes
+                      {t("sectionQuizzesTitle", { name: currentLevel.name })}
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {currentLevel.tagline} - {currentLevel.ageRange} -{" "}
-                      {currentLevel.questionCount.toLocaleString()} questions
+                      {t("categoryQuestionCount", {
+                        count: currentLevel.questionCount.toLocaleString(),
+                      })}
                     </p>
                   </div>
                   <span className="hidden text-sm font-medium text-muted-foreground sm:block">
-                    {sections.length} available
+                    {t("sectionAvailable", { count: sections.length })}
                   </span>
                 </div>
               </div>
@@ -538,8 +541,7 @@ function HomePage() {
 
             {sections.length === 0 && (
               <p className="mt-10 text-center text-sm text-muted-foreground">
-                I could not find "{search}" in this catalogue. Try a subject, skill, or category
-                name.
+                {t("catalogueNoResults", { search })}
               </p>
             )}
 

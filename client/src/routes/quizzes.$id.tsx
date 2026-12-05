@@ -70,19 +70,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import i18n from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/quizzes/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: "Take a quiz - Quitech" },
+      { title: i18n.t("quizFlowMetaTitle") },
       {
         name: "description",
-        content: "Timed multiple-choice quiz with instant scoring, explanations and certificates.",
+        content: i18n.t("quizFlowMetaDescription"),
       },
-      { property: "og:title", content: "Take a quiz - Quitech" },
+      { property: "og:title", content: i18n.t("quizFlowMetaTitle") },
       {
         property: "og:description",
-        content: "Timed multiple-choice quiz with instant scoring and explanations.",
+        content: i18n.t("quizFlowMetaDescription"),
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: `https://quitech.online/quizzes/${params.id}` },
@@ -97,12 +99,12 @@ export const Route = createFileRoute("/quizzes/$id")({
 type Mode = 10 | 25 | 50 | 100 | 200 | "full";
 
 const questionIssueOptions = [
-  "The answer marked correct is wrong",
-  "The question is unclear or confusing",
-  "There is a spelling or grammar mistake",
-  "The question has outdated information",
-  "This question is duplicated",
-  "Other",
+  "quizFlowIssueCorrectAnswer",
+  "quizFlowIssueUnclearQuestion",
+  "quizFlowIssueSpelling",
+  "quizFlowIssueOutdated",
+  "quizFlowIssueDuplicate",
+  "quizFlowIssueOther",
 ] as const;
 
 function storedCountryToOption(country: PlayerCountry | null): CountryDialCode | null {
@@ -176,6 +178,7 @@ function challengeIdFromLocation(): string | undefined {
 function QuizPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { t, i18n: translationInstance } = useTranslation();
 
   const [challengeId, setChallengeId] = useState<string | undefined>(challengeIdFromLocation);
   const [started, setStarted] = useState(false);
@@ -206,6 +209,13 @@ function QuizPage() {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const activeChallengeId = challengeId ?? resumeState?.challengeId;
 
+  useEffect(() => {
+    document.title = t("quizFlowMetaTitle");
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t("quizFlowMetaDescription"));
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("quizFlowMetaTitle"));
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("quizFlowMetaDescription"));
+  }, [t, translationInstance.language]);
+
   const { data: accountData, isLoading: accountLoading } = useQuery({
     queryKey: ["auth", "me"],
     queryFn: () => getCurrentUser(),
@@ -225,7 +235,7 @@ function QuizPage() {
   }, [account?.displayName, playerName, profileLoaded]);
 
   const limit = mode === "full" ? undefined : mode;
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quiz", id, String(mode), seed],
     queryFn: () => getQuiz(id, limit, seed),
     enabled: started,
@@ -282,7 +292,7 @@ function QuizPage() {
       countryCode: attemptCountry?.iso ?? null,
       countryName: attemptCountry?.name ?? null,
       timeLimitSeconds: quiz.timeLimitSeconds,
-      playerName: playerName.trim() || "Anonymous",
+      playerName: playerName.trim() || t("quizFlowAnonymousName"),
       answers,
       timeSpentSeconds,
       questions: questions.map((question) => ({
@@ -294,7 +304,8 @@ function QuizPage() {
     };
     try {
       const { result } = await submitAnswers(submissionPayload);
-      const savedPlayerName = result.playerName || playerName.trim() || "Anonymous";
+      const savedPlayerName =
+        result.playerName || playerName.trim() || t("quizFlowAnonymousName");
       saveAttempt({
         quizId: quiz.id,
         quizTitle: quiz.title,
@@ -318,8 +329,8 @@ function QuizPage() {
         completedAt: new Date().toISOString(),
       });
       clearProgress(quiz.id, activeChallengeId);
-      notifications.success("All done!", {
-        description: `You scored ${result.percentage}%. Your result is ready to see.`,
+      notifications.success(t("quizFlowAllDone"), {
+        description: t("quizFlowResultReady", { percentage: result.percentage }),
       });
       if (account?.id) {
         await deleteAccountProgress(quiz.id, activeChallengeId).catch(() => undefined);
@@ -335,16 +346,12 @@ function QuizPage() {
           attempt: pendingAttempt,
         };
         queuePendingSubmission(pending);
-        notifications.success("Your result is safe here", {
-          description: "We’ll send it as soon as your connection is back.",
+        notifications.success(t("quizFlowResultSavedOffline"), {
+          description: t("quizFlowWillSendWhenOnline"),
         });
       }
-      const message =
-        submitFailure instanceof Error
-          ? submitFailure.message
-          : "Please check your connection and try again.";
-      notifications.error("We couldn’t send your answers", {
-        description: `${message} Your progress is still saved on this device.`,
+      notifications.error(t("quizFlowSendAnswersFailed"), {
+        description: `${t("quizFlowConnectionRetry")} ${t("quizFlowProgressStillSaved")}`,
       });
       setSubmitting(false);
     }
@@ -358,6 +365,7 @@ function QuizPage() {
     activeChallengeId,
     account?.id,
     navigate,
+    t,
   ]);
 
   const openQuestionReport = () => {
@@ -370,9 +378,9 @@ function QuizPage() {
   const handleReportQuestion = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!quiz || !current || reportedQuestions.includes(current.id)) return;
-    if (questionIssue === "Other" && questionIssueDetails.trim().length < 10) {
-      notifications.error("Please describe the issue", {
-        description: "Add at least 10 characters so we can understand what needs attention.",
+    if (questionIssue === "quizFlowIssueOther" && questionIssueDetails.trim().length < 10) {
+      notifications.error(t("quizFlowDescribeIssue"), {
+        description: t("quizFlowIssueDetailsMinimum"),
       });
       return;
     }
@@ -386,7 +394,7 @@ function QuizPage() {
           `Quiz: ${quiz.title} (${quiz.id})`,
           `Question ID: ${current.id}`,
           `Question: ${current.text}`,
-          `Reported issue: ${questionIssue}`,
+          `Reported issue: ${t(questionIssue)}`,
           questionIssueDetails.trim() ? `Learner details: ${questionIssueDetails.trim()}` : "",
         ]
           .filter(Boolean)
@@ -395,13 +403,12 @@ function QuizPage() {
       });
       setReportedQuestions((previous) => [...previous, current.id]);
       setReportDialogOpen(false);
-      notifications.success("Thanks for letting us know", {
-        description: "We’ll take a closer look at this question.",
+      notifications.success(t("quizFlowReportThanks"), {
+        description: t("quizFlowReportThanksDescription"),
       });
-    } catch (failure) {
-      notifications.error("We couldn’t send your note just now", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("quizFlowReportFailed"), {
+        description: t("quizFlowTryAgainSoon"),
       });
     } finally {
       setSendingQuestionReport(false);
@@ -428,17 +435,14 @@ function QuizPage() {
   const handleSaveAndLeave = async () => {
     try {
       await saveCurrentProgress();
-      notifications.success("Your progress is saved", {
-        description: "Pick up right where you left off in My progress.",
+      notifications.success(t("quizFlowProgressSaved"), {
+        description: t("quizFlowProgressSavedDescription"),
       });
       if (window.history.length > 1) window.history.back();
       else void navigate({ to: "/" });
-    } catch (failure) {
-      notifications.error("We couldn’t save your progress", {
-        description:
-          failure instanceof Error
-            ? failure.message
-            : "Please check your connection and try again.",
+    } catch {
+      notifications.error(t("quizFlowSaveProgressFailed"), {
+        description: t("quizFlowConnectionRetry"),
       });
     }
   };
@@ -508,7 +512,7 @@ function QuizPage() {
       return;
     }
     setCertificatePromptMode(null);
-    const savedName = playerName.trim() || account?.displayName || "Anonymous";
+    const savedName = playerName.trim() || account?.displayName || t("quizFlowAnonymousName");
     setMode(activeChallengeId ? 10 : selectedMode);
     setSeed(activeChallengeId ?? Date.now().toString(36));
     setAnswers({});
@@ -543,28 +547,28 @@ function QuizPage() {
   };
 
   const savedProgress = resumeState;
-  const availableQuizModes: { value: Mode; title: string; copy: string }[] = [
+  const availableQuizModes: { value: Mode; titleKey: string; copyKey: string }[] = [
     {
       value: 10,
-      title: "Quick practice",
-      copy: "10 shuffled questions. A small start still counts.",
+      titleKey: "quizFlowQuickPractice",
+      copyKey: "quizFlowQuickPracticeCopy",
     },
     {
       value: 25,
-      title: "Focused practice",
-      copy: "25 shuffled questions when you want a real rhythm.",
+      titleKey: "quizFlowFocusedPractice",
+      copyKey: "quizFlowFocusedPracticeCopy",
     },
     {
       value: 50,
-      title: "Extended practice",
-      copy: "50 shuffled questions for serious revision.",
+      titleKey: "quizFlowExtendedPractice",
+      copyKey: "quizFlowExtendedPracticeCopy",
     },
     ...(setupQuestionCount && setupQuestionCount >= 100
       ? [
           {
             value: 100 as const,
-            title: "Gold certificate quiz",
-            copy: "Complete 100 questions and score at least 80% to earn Gold.",
+            titleKey: "quizFlowGoldQuiz",
+            copyKey: "quizFlowGoldQuizCopy",
           },
         ]
       : []),
@@ -572,25 +576,25 @@ function QuizPage() {
       ? [
           {
             value: 200 as const,
-            title: "Platinum certificate quiz",
-            copy: "Complete 200 questions and score at least 80% to earn Platinum.",
+            titleKey: "quizFlowPlatinumQuiz",
+            copyKey: "quizFlowPlatinumQuizCopy",
           },
         ]
       : []),
     {
       value: "full",
-      title:
-        setupQuestionCount === 500 ? "Full section (Diamond certificate eligible)" : "Full section",
-      copy:
+      titleKey:
+        setupQuestionCount === 500 ? "quizFlowFullSectionDiamond" : "quizFlowFullSection",
+      copyKey:
         setupQuestionCount === 500
-          ? "Complete all 500 questions and score at least 80% to earn Diamond."
+          ? "quizFlowFullSectionDiamondCopy"
           : setupQuestionCount === 200
-            ? "Complete all 200 questions and score at least 80% to earn Platinum."
+            ? "quizFlowFullSectionPlatinumCopy"
             : setupQuestionCount === 100
-              ? "Complete all 100 questions and score at least 80% to earn Gold."
+              ? "quizFlowFullSectionGoldCopy"
               : setupQuestionCount
-                ? `All ${setupQuestionCount} available questions for focused practice.`
-                : "All available questions for focused practice.",
+                ? "quizFlowAllQuestionsCount"
+                : "quizFlowAllQuestionsPractice",
     },
   ];
   const quizModes = activeChallengeId
@@ -605,8 +609,8 @@ function QuizPage() {
       window.history.replaceState(window.history.state, "", url);
       setChallengeId(newChallengeId);
     } catch (failure) {
-      notifications.error("We couldn’t create a challenge", {
-        description: failure instanceof Error ? failure.message : "Please try again.",
+      notifications.error(t("quizFlowCreateChallengeFailed"), {
+        description: t("quizFlowTryAgain"),
       });
     }
   };
@@ -617,15 +621,15 @@ function QuizPage() {
     try {
       if (Capacitor.isNativePlatform()) {
         await Share.share({
-          title: "Join my Quitech challenge",
-          text: "Take the same 10-question round and compare scores with me.",
+          title: t("quizFlowChallengeShareTitle"),
+          text: t("quizFlowChallengeShareText"),
           url: link,
-          dialogTitle: "Invite friends to your challenge",
+          dialogTitle: t("quizFlowChallengeShareDialog"),
         });
       } else if (navigator.share) {
         await navigator.share({
-          title: "Join my Quitech challenge",
-          text: "Take the same 10-question round and compare scores with me.",
+          title: t("quizFlowChallengeShareTitle"),
+          text: t("quizFlowChallengeShareText"),
           url: link,
         });
       } else {
@@ -635,8 +639,8 @@ function QuizPage() {
       }
     } catch (failure) {
       if (failure instanceof DOMException && failure.name === "AbortError") return;
-      notifications.error("We couldn’t share the challenge link", {
-        description: failure instanceof Error ? failure.message : "Please try copying it again.",
+      notifications.error(t("quizFlowChallengeShareFailed"), {
+        description: t("quizFlowCopyAgain"),
       });
     }
   };
@@ -648,26 +652,26 @@ function QuizPage() {
           to="/"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> All sections
+          <ArrowLeft className="h-4 w-4" /> {t("quizFlowAllSections")}
         </Link>
 
         <div className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
-            Set up your practice
+            {t("quizFlowSetupTitle")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Add the name you want on your score. You can add a country too, or leave it blank.
+            {t("quizFlowSetupIntro")}
           </p>
 
           <label htmlFor="player-name" className="mt-6 block text-sm font-medium text-foreground">
-            Your name
+            {t("quizFlowYourName")}
           </label>
           <input
             id="player-name"
             value={playerName}
             maxLength={50}
             onChange={(event) => setPlayerName(event.target.value)}
-            placeholder="e.g. Kamanzi Delvin"
+            placeholder={t("quizFlowNamePlaceholder")}
             className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
 
@@ -678,30 +682,31 @@ function QuizPage() {
                 <div className="min-w-0 flex-1">
                   <CountrySelect
                     id="attempt-country"
-                    label="Country (optional)"
+                    label={t("quizFlowCountryOptional")}
                     value={attemptCountry}
                     onChange={setAttemptCountry}
-                    placeholder="Choose a country or leave blank"
+                    placeholder={t("quizFlowCountryPlaceholder")}
                     allowEmpty
                   />
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Your chosen country will appear on leaderboards and certificates.
+                    {t("quizFlowCountryVisibility")}
                   </p>
                 </div>
               </div>
             </div>
           </div>
 
-          <p className="mt-6 text-sm font-medium text-foreground">Choose how you want to take it</p>
+          <p className="mt-6 text-sm font-medium text-foreground">{t("quizFlowChooseMode")}</p>
           {activeChallengeId ? (
             <section className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
               <div className="flex items-start gap-3">
                 <Users className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">Friend challenge</h2>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {t("quizFlowFriendChallenge")}
+                  </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Everyone gets the same 10-question round. Your score will appear on this
-                    challenge’s leaderboard.
+                    {t("quizFlowChallengeDescription")}
                   </p>
                   <button
                     type="button"
@@ -709,7 +714,9 @@ function QuizPage() {
                     className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                   >
                     <Copy className="h-4 w-4" />
-                    {challengeCopied ? "Challenge link copied" : "Share invite link"}
+                    {challengeCopied
+                      ? t("quizFlowChallengeCopied")
+                      : t("quizFlowShareInvite")}
                   </button>
                 </div>
               </div>
@@ -721,7 +728,7 @@ function QuizPage() {
               className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5"
             >
               <Users className="h-4 w-4" />
-              Create a 10-question friend challenge
+              {t("quizFlowCreateChallenge")}
             </button>
           )}
           <div className="mt-3 grid gap-3">
@@ -739,9 +746,11 @@ function QuizPage() {
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-foreground">
-                    {option.title}
+                    {t(option.titleKey)}
                   </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{option.copy}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {t(option.copyKey, { count: setupQuestionCount ?? 0 })}
+                  </span>
                 </span>
                 {option.value === 100 ||
                 option.value === 200 ||
@@ -756,15 +765,15 @@ function QuizPage() {
 
           {accountLoading && (
             <p className="mt-3 text-xs text-muted-foreground" role="status">
-              Checking your account before starting a certificate run...
+              {t("quizFlowCheckingAccount")}
             </p>
           )}
 
           {!setupData && (
             <p className="mt-3 text-xs text-muted-foreground" role="status">
               {setupError
-                ? "We couldn’t load this section’s details, so the full quiz is unavailable right now."
-                : "Loading section details before opening the full quiz..."}
+                ? t("quizFlowSetupLoadError")
+                : t("quizFlowSetupLoading")}
             </p>
           )}
 
@@ -773,14 +782,16 @@ function QuizPage() {
               className="mt-5 rounded-lg border border-primary/30 bg-primary/5 p-4"
               aria-live="polite"
             >
-              <h2 className="text-sm font-semibold text-foreground">Make this achievement yours</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                {t("quizFlowCertificatePromptTitle")}
+              </h2>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                You chose the{" "}
-                {certificatePromptMode === "full"
-                  ? `full ${setupQuestionCount}-question`
-                  : `${certificatePromptMode}-question`}{" "}
-                run. Create a free account or sign in before starting so your result and any
-                certificate you earn stay connected to you. You’ll come right back here to begin.
+                {t("quizFlowCertificatePrompt", {
+                  count:
+                    certificatePromptMode === "full"
+                      ? setupQuestionCount ?? 0
+                      : certificatePromptMode,
+                })}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Link
@@ -793,21 +804,21 @@ function QuizPage() {
                   }
                   className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
-                  Create a free account
+                  {t("quizFlowCreateAccount")}
                 </Link>
                 <Link
                   to="/auth"
                   search={{ next: `/quizzes/${encodeURIComponent(id)}` } as never}
                   className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  I already have an account
+                  {t("quizFlowAlreadyHaveAccount")}
                 </Link>
                 <button
                   type="button"
                   onClick={() => setCertificatePromptMode(null)}
                   className="text-sm text-muted-foreground underline-offset-4 hover:underline"
                 >
-                  Maybe later
+                  {t("quizFlowMaybeLater")}
                 </button>
               </div>
             </section>
@@ -816,22 +827,26 @@ function QuizPage() {
           {savedProgress && !challengeId && (
             <div className="mt-4 rounded-lg border border-primary/40 bg-primary/5 p-4">
               <p className="text-sm font-medium text-primary">
-                You have an unfinished attempt - {Object.keys(savedProgress.answers).length}{" "}
-                answered, saved {new Date(savedProgress.savedAt).toLocaleString()}.
+                {t("quizFlowUnfinishedAttempt", {
+                  count: Object.keys(savedProgress.answers).length,
+                  date: new Date(savedProgress.savedAt).toLocaleString(
+                    translationInstance.resolvedLanguage ?? "en",
+                  ),
+                })}
               </p>
               <button
                 type="button"
                 onClick={resumeSaved}
                 className="mt-3 w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Resume where I left off
+                {t("quizFlowResume")}
               </button>
             </div>
           )}
 
           {!playerName.trim() && (
             <p className="mt-4 text-xs text-muted-foreground">
-              Enter your name to unlock the start options.
+              {t("quizFlowEnterName")}
             </p>
           )}
         </div>
@@ -844,7 +859,7 @@ function QuizPage() {
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          Getting your questions ready...
+          {t("quizFlowLoadingQuestions")}
         </div>
       </div>
     );
@@ -853,15 +868,15 @@ function QuizPage() {
   if (isError) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <p className="font-medium text-foreground">We could not get this section ready.</p>
+        <p className="font-medium text-foreground">{t("quizFlowLoadFailureTitle")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          The connection failed with {(error as Error)?.message}. Try again in a moment.
+          {t("quizFlowLoadFailureDescription")}
         </p>
         <button
           onClick={() => void refetch()}
           className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
-          Try again
+          {t("quizFlowTryAgain")}
         </button>
       </div>
     );
@@ -878,11 +893,13 @@ function QuizPage() {
             {quiz.title}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {answeredCount} of {questions.length} answered
-            {quiz.certificateEligible ? " - certificate eligible" : " - practice run"}
+            {t("quizFlowAnsweredCount", { answered: answeredCount, total: questions.length })}
+            {quiz.certificateEligible
+              ? t("quizFlowCertificateEligible")
+              : t("quizFlowPracticeRun")}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            One question at a time. Flag anything you want to revisit before submitting.
+            {t("quizFlowQuestionGuidance")}
           </p>
           <button
             type="button"
@@ -890,7 +907,7 @@ function QuizPage() {
             className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
           >
             <Bookmark className="h-4 w-4" fill={bookmarked ? "currentColor" : "none"} />
-            {bookmarked ? "Saved to your list" : "Save this topic for later"}
+            {bookmarked ? t("quizFlowSavedToList") : t("quizFlowSaveTopic")}
           </button>
         </div>
         {quiz.timeLimitSeconds > 0 ? (
@@ -902,7 +919,9 @@ function QuizPage() {
           />
         ) : (
           <div className="w-full rounded-lg border border-border bg-card px-4 py-3 shadow-sm sm:w-auto">
-            <p className="text-xs font-medium text-muted-foreground">Self-paced - time on task</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("quizFlowSelfPacedTimer")}
+            </p>
             <p className="text-lg font-semibold tabular-nums tracking-tight text-foreground">
               {Math.floor(elapsed / 3600)
                 .toString()
@@ -941,7 +960,7 @@ function QuizPage() {
                 disabled={index === 0}
                 className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground disabled:opacity-40 sm:py-2"
               >
-                <ArrowLeft className="h-4 w-4" /> Previous
+                <ArrowLeft className="h-4 w-4" /> {t("quizFlowPrevious")}
               </button>
               <button
                 type="button"
@@ -960,7 +979,7 @@ function QuizPage() {
                     : "border-input bg-background text-muted-foreground",
                 )}
               >
-                <Flag className="h-4 w-4" /> Flag
+                <Flag className="h-4 w-4" /> {t("quizFlowFlag")}
               </button>
             </div>
 
@@ -970,7 +989,7 @@ function QuizPage() {
                 onClick={() => setIndex((prev) => Math.min(questions.length - 1, prev + 1))}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto sm:py-2"
               >
-                Next <ArrowRight className="h-4 w-4" />
+                {t("quizFlowNext")} <ArrowRight className="h-4 w-4" />
               </button>
             ) : (
               <button
@@ -984,7 +1003,7 @@ function QuizPage() {
                 ) : (
                   <ShieldCheck className="h-4 w-4" />
                 )}
-                Submit answers
+                {t("quizFlowSubmitAnswers")}
               </button>
             )}
           </div>
@@ -993,7 +1012,7 @@ function QuizPage() {
         <aside className="rounded-lg border border-border bg-card p-4 shadow-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Question map
+              {t("quizFlowQuestionMap")}
             </p>
             <p className="text-xs font-medium text-muted-foreground">
               {answeredCount}/{questions.length}
@@ -1005,7 +1024,7 @@ function QuizPage() {
                 key={question.id}
                 type="button"
                 onClick={() => setIndex(questionIndex)}
-                aria-label={`Go to question ${questionIndex + 1}`}
+                aria-label={t("quizFlowGoToQuestion", { count: questionIndex + 1 })}
                 className={cn(
                   "h-9 rounded text-xs font-medium tabular-nums transition-colors",
                   questionIndex === index && "ring-2 ring-ring",
@@ -1026,17 +1045,17 @@ function QuizPage() {
             disabled={submitting}
             className="mt-4 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60 lg:py-2"
           >
-            Submit now
+            {t("quizFlowSubmitNow")}
           </button>
           <button
             type="button"
             onClick={() => setPauseDialogOpen(true)}
             className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent lg:py-2"
           >
-            Pause and come back
+            {t("quizFlowPause")}
           </button>
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Your answers are saved automatically on this device.
+            {t("quizFlowAutoSave")}
           </p>
         </aside>
       </div>
@@ -1044,16 +1063,15 @@ function QuizPage() {
       <AlertDialog open={pauseDialogOpen} onOpenChange={setPauseDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Save this quiz for later?</AlertDialogTitle>
+            <AlertDialogTitle>{t("quizFlowSaveQuizTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Your answers and current question have been saved. You can resume this quiz from My
-              progress whenever you are ready.
+              {t("quizFlowSaveQuizDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep practicing</AlertDialogCancel>
+            <AlertDialogCancel>{t("quizFlowKeepPracticing")}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void handleSaveAndLeave()}>
-              Save and leave
+              {t("quizFlowSaveAndLeave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1062,15 +1080,15 @@ function QuizPage() {
       <Dialog open={reportDialogOpen} onOpenChange={setReportDialogOpen}>
         <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Report a question</DialogTitle>
+            <DialogTitle>{t("quizFlowReportQuestion")}</DialogTitle>
             <DialogDescription>
-              Tell us what is wrong so our team can review this question.
+              {t("quizFlowReportDescription")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReportQuestion} className="space-y-4">
             <div>
               <label htmlFor="question-issue" className="block text-sm font-medium text-foreground">
-                What is the problem?
+                {t("quizFlowProblemLabel")}
               </label>
               <select
                 id="question-issue"
@@ -1081,7 +1099,9 @@ function QuizPage() {
                 className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {questionIssueOptions.map((issue) => (
-                  <option key={issue}>{issue}</option>
+                  <option key={issue} value={issue}>
+                    {t(issue)}
+                  </option>
                 ))}
               </select>
             </div>
@@ -1090,19 +1110,22 @@ function QuizPage() {
                 htmlFor="question-issue-details"
                 className="block text-sm font-medium text-foreground"
               >
-                Add details {questionIssue === "Other" ? "(required)" : "(optional)"}
+                {t("quizFlowAddDetails")}
+                {questionIssue === "quizFlowIssueOther"
+                  ? t("quizFlowRequired")
+                  : t("quizFlowOptional")}
               </label>
               <textarea
                 id="question-issue-details"
                 value={questionIssueDetails}
                 onChange={(event) => setQuestionIssueDetails(event.target.value)}
-                required={questionIssue === "Other"}
-                minLength={questionIssue === "Other" ? 10 : undefined}
+                required={questionIssue === "quizFlowIssueOther"}
+                minLength={questionIssue === "quizFlowIssueOther" ? 10 : undefined}
                 rows={4}
                 placeholder={
-                  questionIssue === "Other"
-                    ? "Describe the problem with this question..."
-                    : "Share any details that will help us review it..."
+                  questionIssue === "quizFlowIssueOther"
+                    ? t("quizFlowOtherDetailsPlaceholder")
+                    : t("quizFlowDetailsPlaceholder")
                 }
                 className="mt-2 w-full resize-y rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
@@ -1114,7 +1137,7 @@ function QuizPage() {
                 disabled={sendingQuestionReport}
                 className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60"
               >
-                Cancel
+                {t("quizFlowCancel")}
               </button>
               <button
                 type="submit"
@@ -1122,7 +1145,7 @@ function QuizPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
               >
                 {sendingQuestionReport && <Loader2 className="h-4 w-4 animate-spin" />}
-                {sendingQuestionReport ? "Sending..." : "Send report"}
+                {sendingQuestionReport ? t("quizFlowSending") : t("quizFlowSendReport")}
               </button>
             </DialogFooter>
           </form>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Download, X } from "lucide-react";
 import { androidAppUrl } from "@/lib/share-links";
 
@@ -57,6 +58,7 @@ function saveDismissedThisSession(): void {
 }
 
 export function AppInstallPrompt() {
+  const { t } = useTranslation();
   const [platform, setPlatform] = useState<InstallPlatform | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -154,7 +156,7 @@ export function AppInstallPrompt() {
   return (
     <aside
       role="region"
-      aria-label="Install Quitech"
+      aria-label={t("installQuitech")}
       className="fixed inset-x-3 z-50 mx-auto max-w-lg rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl sm:inset-x-4 sm:p-4"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
     >
@@ -163,11 +165,9 @@ export function AppInstallPrompt() {
           <Download className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Take Quitech with you</p>
+          <p className="text-sm font-semibold">{t("takeQuitechWithYou")}</p>
           <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-            {platform === "android"
-              ? "Get the Quitech app on Google Play."
-              : "Add Quitech to your device for quick, full-screen access."}
+            {platform === "android" ? t("getGooglePlay") : t("addToDevice")}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button
@@ -176,31 +176,31 @@ export function AppInstallPrompt() {
               className="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
             >
               {platform === "android"
-                ? "Get it on Google Play"
+                ? t("getItOnGooglePlay")
                 : installEvent
-                  ? "Install app"
-                  : "How to install"}
+                  ? t("installApp")
+                  : t("howToInstall")}
             </button>
             <button
               type="button"
               onClick={dismiss}
               className="min-h-9 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
-              Close
+              {t("close")}
             </button>
           </div>
           {showInstructions && (
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {platform === "ios"
-                ? "In Safari, tap Share, then choose Add to Home Screen."
-                : "In your browser menu, choose Install Quitech or Apps, then Install this site as an app."}
+                ? t("safariInstallInstructions")
+                : t("browserInstallInstructions")}
             </p>
           )}
         </div>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss install message"
+          aria-label={t("dismissInstallMessage")}
           className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />

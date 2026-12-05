@@ -9,6 +9,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import appCss from "../styles.css?url";
 import { reportError } from "../lib/error-reporting";
@@ -48,20 +49,19 @@ import {
 const SITE_URL = "https://quitech.online";
 
 function NotFoundComponent() {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("pageNotFound")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("pageNotFoundDescription")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("goHome")}
           </Link>
         </div>
       </div>
@@ -70,6 +70,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  const { t } = useTranslation();
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -80,11 +81,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("pageDidntLoad")}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("pageErrorDescription")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -93,13 +92,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("tryAgain")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("goHome")}
           </a>
         </div>
       </div>
@@ -191,6 +190,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const { t } = useTranslation();
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -295,11 +295,9 @@ function RootComponent() {
         }
       }
       if (recovered > 0) {
-        notifications.success("You’re back online", {
+        notifications.success(t("backOnline"), {
           description:
-            recovered === 1
-              ? "Your saved result has synced."
-              : `${recovered} saved results have synced.`,
+            recovered === 1 ? t("syncedOneResult") : t("syncedManyResults", { count: recovered }),
         });
       }
     }
@@ -307,7 +305,7 @@ function RootComponent() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -330,9 +328,7 @@ function RootComponent() {
 
         setUpdateDialog({
           required,
-          message:
-            settings.message ||
-            "A new app update is available. Please update to continue using Quitech.",
+          message: settings.message || t("newVersionReady"),
           storeUrl: settings.storeUrl,
           currentVersion,
           latestVersion,
@@ -347,7 +343,7 @@ function RootComponent() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   const handleUpdate = () => {
     const storeUrl = Capacitor.isNativePlatform() ? androidAppUrl : updateDialog?.storeUrl;
@@ -369,20 +365,20 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <div className="flex min-h-screen items-center justify-center bg-background px-4">
           <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-lg">
-            <h1 className="text-2xl font-semibold text-foreground">A quick update is needed</h1>
+            <h1 className="text-2xl font-semibold text-foreground">{t("updateNeeded")}</h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              {updateDialog?.message || "A newer version of Quitech is required before continuing."}
+              {updateDialog?.message || t("updateRequiredDescription")}
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
-              Current: {updateDialog?.currentVersion ?? APP_VERSION} · Latest:{" "}
-              {updateDialog?.latestVersion ?? APP_VERSION}
+              {t("currentVersion")} {updateDialog?.currentVersion ?? APP_VERSION} ·{" "}
+              {t("latestVersion")} {updateDialog?.latestVersion ?? APP_VERSION}
             </p>
             <button
               type="button"
               onClick={handleUpdate}
               className="mt-6 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              {Capacitor.isNativePlatform() ? "Check for update on Google Play" : "Update now"}
+              {Capacitor.isNativePlatform() ? t("checkPlayUpdate") : t("updateNow")}
             </button>
           </div>
         </div>
@@ -403,11 +399,8 @@ function RootComponent() {
         <AlertDialog open={nativeAgePromptReady && !nativeAdAgeGroup}>
           <AlertDialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
             <AlertDialogHeader>
-              <AlertDialogTitle>Choose your age group</AlertDialogTitle>
-              <AlertDialogDescription>
-                This helps Quitech apply the right advertising and privacy settings. We only save
-                the age group on this device. Quitech is for learners aged 13 and above.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{t("chooseAgeGroup")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("ageGroupDescription")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:space-x-0">
               <AlertDialogAction
@@ -417,7 +410,7 @@ function RootComponent() {
                 13-17
               </AlertDialogAction>
               <AlertDialogAction className="w-full" onClick={() => selectNativeAdAgeGroup("adult")}>
-                18 or older
+                {t("adultAge")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -435,22 +428,25 @@ function RootComponent() {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Update available</AlertDialogTitle>
+              <AlertDialogTitle>{t("updateAvailable")}</AlertDialogTitle>
               <AlertDialogDescription>
-                {updateDialog?.message || "A new version of the app is ready."}
+                {updateDialog?.message || t("newVersionReady")}
                 {updateDialog && (
                   <span className="mt-2 block text-xs text-muted-foreground">
-                    Current: {updateDialog.currentVersion} · Latest: {updateDialog.latestVersion}
+                    {t("currentVersion")} {updateDialog.currentVersion} · {t("latestVersion")}{" "}
+                    {updateDialog.latestVersion}
                   </span>
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               {!updateDialog?.required && (
-                <AlertDialogCancel onClick={() => setUpdateDialog(null)}>Later</AlertDialogCancel>
+                <AlertDialogCancel onClick={() => setUpdateDialog(null)}>
+                  {t("later")}
+                </AlertDialogCancel>
               )}
               <AlertDialogAction onClick={handleUpdate}>
-                {updateDialog?.required ? "Update now" : "Update"}
+                {updateDialog?.required ? t("updateNow") : t("update")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

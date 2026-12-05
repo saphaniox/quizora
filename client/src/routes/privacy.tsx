@@ -5,6 +5,8 @@ import { Bell, Database, Loader2, Mail, ShieldCheck, SlidersHorizontal } from "l
 import { useEffect, useState } from "react";
 import { notifications } from "@/lib/notifications";
 import { getCurrentUser } from "@/lib/api";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 import {
   clearNativeAdAgeGroup,
@@ -19,17 +21,13 @@ import {
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy - Quitech" },
+      { title: i18n.t("policyPrivacyMetaTitle") },
       {
         name: "description",
-        content:
-          "A plain-English guide to the information Quitech collects, why we use it, and how to ask us to delete your account.",
+        content: i18n.t("policyPrivacyMetaDescription"),
       },
-      { property: "og:title", content: "Privacy Policy - Quitech" },
-      {
-        property: "og:description",
-        content: "How Quitech handles account, quiz, certificate, support, and advertising data.",
-      },
+      { property: "og:title", content: i18n.t("policyPrivacyMetaTitle") },
+      { property: "og:description", content: i18n.t("policyPrivacyMetaOgDescription") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -38,42 +36,25 @@ export const Route = createFileRoute("/privacy")({
 });
 
 const collectedData = [
-  {
-    title: "Account data",
-    body: "When you make an account, we keep the email address or phone number you provide, your display name, a secure password hash, session records, and the dates connected to your account.",
-  },
-  {
-    title: "Quiz activity",
-    body: "We keep your quiz submissions, scores, time spent, optional country choice, best leaderboard scores, retakes, and certificate details. We need these records to show your results and let people verify certificates.",
-  },
-  {
-    title: "Device and usage data",
-    body: "The app may use cookies, local storage, a visitor ID for leaderboard retakes made without an account, hosting logs, error reports, and basic analytics. If you opt in to push notifications, we store this device’s notification token so we can deliver requested messages. The token can be kept as a guest installation or linked to your account when you sign in.",
-  },
-  {
-    title: "Support messages",
-    body: "When you contact support, we use your contact details and the information in your message to understand the problem and reply to you.",
-  },
-  {
-    title: "Email communications",
-    body: "If your account has an email address, we keep your communication choices and a limited delivery record so we can send account notices, learning updates, and reminders without repeating messages you already received.",
-  },
-  {
-    title: "Advertising data",
-    body: "If advertising is enabled, advertising partners may receive identifiers, approximate location, device details, and information about ad interactions. What they receive depends on your consent choices and the settings of their software. The native app stores your selected age group on your device to apply appropriate ad settings.",
-  },
+  { title: "policyPrivacyAccountTitle", body: "policyPrivacyAccountBody" },
+  { title: "policyPrivacyQuizTitle", body: "policyPrivacyQuizBody" },
+  { title: "policyPrivacyDeviceTitle", body: "policyPrivacyDeviceBody" },
+  { title: "policyPrivacySupportTitle", body: "policyPrivacySupportBody" },
+  { title: "policyPrivacyEmailTitle", body: "policyPrivacyEmailBody" },
+  { title: "policyPrivacyAdsTitle", body: "policyPrivacyAdsBody" },
 ] as const;
 
 const uses = [
-  "Provide quizzes, results, progress history, leaderboards, and certificate verification.",
-  "Authenticate accounts, keep sessions secure, prevent abuse, and troubleshoot issues.",
-  "Respond to support, privacy, and account deletion requests.",
-  "Send account and security notices, plus optional greetings, learning news, and app or service updates to devices that have opted in.",
-  "Measure performance and improve quiz content and product quality.",
-  "Show and measure ads when advertising is enabled in the app.",
+  "policyPrivacyUse1",
+  "policyPrivacyUse2",
+  "policyPrivacyUse3",
+  "policyPrivacyUse4",
+  "policyPrivacyUse5",
+  "policyPrivacyUse6",
 ] as const;
 
 function PrivacyPage() {
+  const { t, i18n: locale } = useTranslation();
   const [openingPrivacyChoices, setOpeningPrivacyChoices] = useState(false);
   const [guestPushEnabled, setGuestPushEnabled] = useState(false);
   const [savingGuestPush, setSavingGuestPush] = useState(false);
@@ -96,14 +77,13 @@ function PrivacyPage() {
     try {
       const opened = await openNativePrivacyChoices();
       if (!opened) {
-        notifications.info("You’re all set", {
-          description: "There aren’t any additional ad choices for your region.",
+        notifications.info(t("policyPrivacyAllSet"), {
+          description: t("policyPrivacyNoAdChoices"),
         });
       }
-    } catch (failure) {
-      notifications.error("We couldn’t open your privacy choices", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("policyPrivacyOpenChoicesError"), {
+        description: t("policyPrivacyTryAgainLater"),
       });
     } finally {
       setOpeningPrivacyChoices(false);
@@ -123,8 +103,8 @@ function PrivacyPage() {
       if (nextEnabled) {
         const permissionGranted = await enablePushNotifications(true);
         if (!permissionGranted) {
-          notifications.info("Notifications are still turned off", {
-            description: "Allow notifications for Quitech in your device settings, then try again.",
+          notifications.info(t("policyPrivacyNotificationsOffTitle"), {
+            description: t("policyPrivacyPermissionHelp"),
           });
           return;
         }
@@ -132,12 +112,11 @@ function PrivacyPage() {
       await setGuestPushNotificationsEnabled(nextEnabled);
       setGuestPushEnabled(nextEnabled);
       notifications.success(
-        nextEnabled ? "You’re subscribed to Quitech updates" : "Quitech notifications are off",
+        nextEnabled ? t("policyPrivacySubscribed") : t("policyPrivacyNotificationsOff"),
       );
-    } catch (failure) {
-      notifications.error("We couldn’t update your notification choice", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("policyPrivacyUpdateNotificationsError"), {
+        description: t("policyPrivacyTryAgainLater"),
       });
     } finally {
       setSavingGuestPush(false);
@@ -149,14 +128,20 @@ function PrivacyPage() {
       <div className="max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
           <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-          Privacy Policy
+          {t("policyPrivacyBadge")}
         </span>
         <h1 className="mt-5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Your progress belongs to you.
+          {t("policyPrivacyHeading")}
         </h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
-          Last updated: October 1, 2026. This policy explains how Quitech ("we", "us", or "our")
-          collects, uses, shares, protects, and deletes information for learners 13 and above.
+          {t("policyPrivacyIntro", {
+            date: new Intl.DateTimeFormat(locale.resolvedLanguage, {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+              timeZone: "UTC",
+            }).format(new Date("2026-10-01T00:00:00Z")),
+          })}
         </p>
       </div>
 
@@ -165,9 +150,9 @@ function PrivacyPage() {
           <article key={item.title} className="rounded-lg border border-border bg-card p-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
               <Database className="h-4 w-4 text-primary" />
-              {item.title}
+              {t(item.title)}
             </div>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">{item.body}</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{t(item.body)}</p>
           </article>
         ))}
       </section>
@@ -175,13 +160,13 @@ function PrivacyPage() {
       <section className="mt-10 space-y-8">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            How Quitech uses data
+            {t("policyPrivacyHowWeUse")}
           </h2>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-muted-foreground">
             {uses.map((item) => (
               <li key={item} className="flex gap-3">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                <span>{item}</span>
+                <span>{t(item)}</span>
               </li>
             ))}
           </ul>
@@ -189,51 +174,43 @@ function PrivacyPage() {
 
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            Sharing and processors
+            {t("policyPrivacySharing")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            We do not sell your personal information. We may share the information needed with
-            companies that host our service, run our database, provide analytics, handle support,
-            protect against abuse, or deliver advertising. They may use it only to provide those
-            services, unless you separately agree to something else.
+            {t("policyPrivacySharingBody")}
           </p>
         </div>
 
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            Security, retention, and deletion
+            {t("policyPrivacySecurity")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            We use HTTPS, secure production cookies, password hashing, and restricted access to
-            protect account data. We keep account and quiz records while your account is active, or
-            for as long as they are needed for security, support, certificate verification, legal
-            obligations, or abuse prevention. You can delete your account from the certificate
-            wallet while signed in. If you cannot sign in, email support with the email address or
-            phone number connected to your account.
+            {t("policyPrivacySecurityBody")}
           </p>
         </div>
 
         {isNativeApp && (
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-foreground">
-              Quitech notifications
+              {t("policyPrivacyNotifications")}
             </h2>
             {accountQuery.isLoading ? (
-              <p className="mt-3 text-sm text-muted-foreground">Checking notification settings…</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {t("policyPrivacyCheckingNotifications")}
+              </p>
             ) : accountQuery.data?.user ? (
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Manage notifications for your account in{" "}
+                {t("policyPrivacyManageAccount")}{" "}
                 <Link to="/wallet" className="font-medium text-primary hover:underline">
-                  Account settings
+                  {t("policyPrivacyAccountSettings")}
                 </Link>
                 .
               </p>
             ) : (
               <>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  Choose whether this app can receive occasional greetings, learning news, and
-                  important app or service updates. No account is needed. Your device will ask for
-                  permission when you turn notifications on.
+                  {t("policyPrivacyGuestNotifications")}
                 </p>
                 <button
                   type="button"
@@ -246,7 +223,9 @@ function PrivacyPage() {
                   ) : (
                     <Bell className="h-4 w-4" />
                   )}
-                  {guestPushEnabled ? "Turn off notifications" : "Turn on notifications"}
+                  {guestPushEnabled
+                    ? t("policyPrivacyTurnOffNotifications")
+                    : t("policyPrivacyTurnOnNotifications")}
                 </button>
               </>
             )}
@@ -256,14 +235,17 @@ function PrivacyPage() {
         {isNativeApp && (
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-foreground">
-              Advertising privacy choices
+              {t("policyPrivacyAdsChoices")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Review or update the advertising consent choices available in your region.
+              {t("policyPrivacyAdsChoicesBody")}
             </p>
             {adAgeGroup && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Age group on this device: {adAgeGroup === "teen" ? "13-17" : "18 or older"}
+                {t("policyPrivacyAgeOnDevice", {
+                  age:
+                    adAgeGroup === "teen" ? t("policyPrivacyTeenAge") : t("policyPrivacyAdultAge"),
+                })}
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -278,23 +260,25 @@ function PrivacyPage() {
                 ) : (
                   <SlidersHorizontal className="h-4 w-4" />
                 )}
-                Privacy choices
+                {t("policyPrivacyPrivacyChoices")}
               </button>
               <button
                 type="button"
                 onClick={handleChangeAgeGroup}
                 className="inline-flex items-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
               >
-                Change age group
+                {t("policyPrivacyChangeAge")}
               </button>
             </div>
           </div>
         )}
 
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">Contact</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            {t("policyPrivacyContact")}
+          </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            For privacy questions, corrections, or deletion help, contact{" "}
+            {t("policyPrivacyContactBody")}{" "}
             <a
               className="font-medium text-primary hover:underline"
               href="mailto:quitech@saptechug.com"
@@ -308,7 +292,7 @@ function PrivacyPage() {
             className="mt-4 inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             <Mail className="h-4 w-4" />
-            Support center
+            {t("policyPrivacySupportCenter")}
           </Link>
         </div>
       </section>

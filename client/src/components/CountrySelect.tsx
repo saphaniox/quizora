@@ -3,6 +3,7 @@ import { ChevronDown, Search, X } from "lucide-react";
 
 import { COUNTRIES, countryFlag, type CountryDialCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface CountrySelectProps {
   id: string;
@@ -27,6 +28,7 @@ export function CountrySelect({
   className,
   buttonClassName,
 }: CountrySelectProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const filteredCountries = useMemo(() => {
@@ -43,7 +45,7 @@ export function CountrySelect({
 
   const selectedLabel = value
     ? `${countryFlag(value.iso)} ${value.name}${showDialCode ? ` ${value.dialCode}` : ""}`
-    : placeholder;
+    : (placeholder ?? t("selectCountry"));
 
   return (
     <div className={className}>
@@ -89,7 +91,7 @@ export function CountrySelect({
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   autoFocus
-                  placeholder="Search country or code"
+                  placeholder={t("searchCountryOrCode")}
                   className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </label>
@@ -108,7 +110,7 @@ export function CountrySelect({
                   className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-accent"
                 >
                   <X className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium text-popover-foreground">No country shown</span>
+                  <span className="font-medium text-popover-foreground">{t("noCountryShown")}</span>
                 </button>
               )}
               {filteredCountries.map((country) => (
@@ -137,7 +139,7 @@ export function CountrySelect({
               ))}
               {filteredCountries.length === 0 && (
                 <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                  No country found.
+                  {t("noCountryFound")}
                 </p>
               )}
             </div>

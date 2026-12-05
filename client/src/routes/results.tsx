@@ -10,24 +10,33 @@ import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
 import { getCurrentUser, getLeaderboard, getLearnerSettings, saveLearnerSettings } from "@/lib/api";
 import { loadAttempt, type StoredAttempt } from "@/lib/attempt-store";
 import { countryFlag } from "@/lib/countries";
-import { appLinksText, webAppUrl } from "@/lib/share-links";
-import { certificateTierLabel, getCertificateTier } from "@/lib/certificate-awards";
+import { getCertificateTier } from "@/lib/certificate-awards";
 import { shareResultCard } from "@/lib/result-card";
 import { notifications } from "@/lib/notifications";
+import { androidAppUrl, webAppUrl } from "@/lib/share-links";
+import i18n from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
+
+const certificateTierTranslationKeys = {
+  standard: "resultsTierStandard",
+  gold: "resultsTierGold",
+  platinum: "resultsTierPlatinum",
+  diamond: "resultsTierDiamond",
+} as const;
 
 export const Route = createFileRoute("/results")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Your results - Quitech" },
+      { title: i18n.t("resultsMetaTitle") },
       {
         name: "description",
-        content: "Review your score, answer breakdown, explanations and certificate status.",
+        content: i18n.t("resultsMetaDescription"),
       },
-      { property: "og:title", content: "Your results - Quitech" },
+      { property: "og:title", content: i18n.t("resultsMetaTitle") },
       {
         property: "og:description",
-        content: "Review your score, explanations and certificate status on Quitech.",
+        content: i18n.t("resultsMetaDescription"),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,11 +47,19 @@ export const Route = createFileRoute("/results")({
 
 function ResultsPage() {
   const navigate = useNavigate();
+  const { t, i18n: translationInstance } = useTranslation();
   const [attempt, setAttempt] = useState<StoredAttempt | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
   const importedAttemptKey = useRef("");
+
+  useEffect(() => {
+    document.title = t("resultsMetaTitle");
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t("resultsMetaDescription"));
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("resultsMetaTitle"));
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("resultsMetaDescription"));
+  }, [t, translationInstance.language]);
 
   useEffect(() => {
     setAttempt(loadAttempt());
@@ -116,12 +133,12 @@ function ResultsPage() {
         return saveLearnerSettings({ weeklyGoal: settings.weeklyGoal, reviewQueue });
       })
       .then(() => undefined)
-      .catch((failure: unknown) => {
-        notifications.error("We couldn’t sync questions for revision", {
-          description: failure instanceof Error ? failure.message : "Please check your connection.",
+      .catch(() => {
+        notifications.error(t("resultsSyncFailed"), {
+          description: t("quizFlowConnectionRetry"),
         });
       });
-  }, [attempt, accountQuery.data?.user?.id]);
+  }, [attempt, accountQuery.data?.user?.id, t]);
 
   if (!attempt) return null;
 
@@ -137,17 +154,29 @@ function ResultsPage() {
   const certificateUrl = certificate ? webAppUrl(`/certificate/${certificate.code}`) : shareUrl;
 
   const share = async () => {
-    const text = `I scored ${result.percentage}% on ${attempt.quizTitle} (${attempt.levelName}) on Quitech!\n\n${attempt.challengeId ? `Join my 10-question friend challenge: ${shareUrl}` : certificate ? `View the certificate: ${certificateUrl}` : `Try it yourself: ${shareUrl}`}\n\n${appLinksText()}`;
+    const shareLine = attempt.challengeId
+      ? t("resultsShareChallenge", { url: shareUrl })
+      : certificate
+        ? t("resultsShareCertificate", { url: certificateUrl })
+        : t("resultsShareQuiz", { url: shareUrl });
+    const text = `${t("resultsShareIntro", {
+      percentage: result.percentage,
+      quizTitle: attempt.quizTitle,
+      levelName: attempt.levelName,
+    })}\n\n${shareLine}\n\n${t("resultsShareAppLinks", {
+      androidUrl: androidAppUrl,
+      webUrl: webAppUrl(),
+    })}`;
     try {
       if (Capacitor.isNativePlatform())
         await Share.share({
-          title: "My Quitech result",
+          title: t("resultsShareTitle"),
           text,
           url: attempt.challengeId ? shareUrl : certificateUrl,
         });
       else if (navigator.share)
         await navigator.share({
-          title: "My Quitech result",
+          title: t("resultsShareTitle"),
           text,
           url: attempt.challengeId ? shareUrl : certificateUrl,
         });
@@ -158,8 +187,8 @@ function ResultsPage() {
       }
     } catch (failure) {
       if (failure instanceof DOMException && failure.name === "AbortError") return;
-      notifications.error("We couldn’t share your result", {
-        description: failure instanceof Error ? failure.message : "Please try copying it again.",
+      notifications.error(t("resultsShareFailed"), {
+        description: t("resultsCopyAgain"),
       });
     }
   };
@@ -178,15 +207,14 @@ function ResultsPage() {
         shareUrl,
       });
       if (outcome === "downloaded") {
-        notifications.success("Your score card is ready", {
-          description: "The image was downloaded without including your name.",
+        notifications.success(t("resultsScoreCardReady"), {
+          description: t("resultsScoreCardDownloaded"),
         });
       }
     } catch (failure) {
       if (failure instanceof DOMException && failure.name === "AbortError") return;
-      notifications.error("We couldn’t share your score card", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+      notifications.error(t("resultsScoreCardFailed"), {
+        description: t("quizFlowTryAgainSoon"),
       });
     } finally {
       setSharingCard(false);
@@ -205,16 +233,27 @@ function ResultsPage() {
               {attempt.quizTitle}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Well done, {attempt.playerName}. You answered {result.score} of {result.maxScore}{" "}
-              correctly in {Math.floor(attempt.timeSpentSeconds / 60)}m{" "}
-              {attempt.timeSpentSeconds % 60}s.
+              {t("resultsCompletedSummary", {
+                name: attempt.playerName,
+                score: result.score,
+                total: result.maxScore,
+                minutes: Math.floor(attempt.timeSpentSeconds / 60),
+                seconds: attempt.timeSpentSeconds % 60,
+              })}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {result.leaderboardVisible === false
-                ? "This result is private and was not added to the leaderboard."
+                ? t("resultsPrivate")
                 : leaderboardImproved
-                  ? `Leaderboard best: rank #${result.leaderboardRank} of ${result.totalEntries} learners on this section.`
-                  : `Your leaderboard best remains ${leaderboardBestPercentage}% at rank #${result.leaderboardRank} of ${result.totalEntries} learners.`}
+                  ? t("resultsLeaderboardBest", {
+                      rank: result.leaderboardRank,
+                      total: result.totalEntries,
+                    })
+                  : t("resultsLeaderboardUnchanged", {
+                      percentage: leaderboardBestPercentage,
+                      rank: result.leaderboardRank,
+                      total: result.totalEntries,
+                    })}
             </p>
             {attempt.countryName && (
               <p className="mt-1 text-sm text-muted-foreground">
@@ -222,7 +261,7 @@ function ResultsPage() {
               </p>
             )}
           </div>
-          <ScoreRing percentage={result.percentage} size="lg" label="Final score" />
+          <ScoreRing percentage={result.percentage} size="lg" label={t("resultsFinalScore")} />
         </div>
 
         <div className="mt-6 grid gap-2 sm:flex sm:flex-wrap">
@@ -231,14 +270,15 @@ function ResultsPage() {
             params={{ id: attempt.quizId }}
             className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:py-2"
           >
-            <RotateCcw className="h-4 w-4" /> Retake quiz
+            <RotateCcw className="h-4 w-4" /> {t("resultsRetake")}
           </Link>
           <button
             type="button"
             onClick={() => void share()}
             className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
           >
-            <Share2 className="h-4 w-4" /> {copied ? "Copied!" : "Share result"}
+            <Share2 className="h-4 w-4" />{" "}
+            {copied ? t("resultsCopied") : t("resultsShare")}
           </button>
           <button
             type="button"
@@ -247,19 +287,19 @@ function ResultsPage() {
             className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50 sm:py-2"
           >
             <Share2 className="h-4 w-4" />
-            {sharingCard ? "Preparing card…" : "Share score card"}
+            {sharingCard ? t("resultsPreparingCard") : t("resultsShareCard")}
           </button>
           <Link
             to="/leaderboard"
             className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
           >
-            <Trophy className="h-4 w-4" /> Leaderboard
+            <Trophy className="h-4 w-4" /> {t("resultsLeaderboard")}
           </Link>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
           {result.leaderboardVisible !== false
-            ? "Only your highest score is used on the leaderboard; fastest time breaks ties."
-            : "You can choose to share future quiz results on the leaderboard when you start a section."}
+            ? t("resultsLeaderboardRule")
+            : t("resultsLeaderboardOptIn")}
         </p>
       </div>
 
@@ -289,19 +329,24 @@ function ResultsPage() {
             />
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-foreground">
-                {certificateTierLabel(getCertificateTier(certificate))} certificate earned
+                {t("resultsCertificateEarned", {
+                  tier: t(certificateTierTranslationKeys[getCertificateTier(certificate)]),
+                })}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {certificate.playerName}, you completed {certificate.maxScore} questions with{" "}
-                {certificate.percentage}%. Your verification code is{" "}
-                <span className="font-mono font-semibold text-foreground">{certificate.code}</span>.
+                {t("resultsCertificateDetails", {
+                  name: certificate.playerName,
+                  count: certificate.maxScore,
+                  percentage: certificate.percentage,
+                  code: certificate.code,
+                })}
               </p>
               <Link
                 to="/certificate/$code"
                 params={{ code: certificate.code }}
                 className="mt-4 inline-flex w-full justify-center rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 sm:w-auto sm:py-2"
               >
-                View & print certificate
+                {t("resultsViewCertificate")}
               </Link>
             </div>
           </div>
@@ -317,7 +362,9 @@ function ResultsPage() {
       {topEntries.length > 0 && (
         <div className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {attempt.challengeId ? "Friend challenge leaderboard" : "Top scores here"}
+            {attempt.challengeId
+              ? t("resultsChallengeLeaderboard")
+              : t("resultsTopScores")}
           </h2>
           <ol className="mt-3 space-y-2">
             {topEntries.map((entry, position) => (
@@ -343,17 +390,22 @@ function ResultsPage() {
         <NativeCatalogueAd />
       </div>
 
-      <h2 className="mt-10 text-xl font-semibold tracking-tight text-foreground">Answer review</h2>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight text-foreground">
+        {t("resultsAnswerReview")}
+      </h2>
       <div className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-emerald-500" /> Correct
+            <span className="inline-block h-3 w-3 rounded bg-emerald-500" />{" "}
+            {t("resultsCorrect")}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-destructive" /> Wrong
+            <span className="inline-block h-3 w-3 rounded bg-destructive" />{" "}
+            {t("resultsWrong")}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-muted" /> Skipped
+            <span className="inline-block h-3 w-3 rounded bg-muted" />{" "}
+            {t("resultsSkipped")}
           </span>
         </div>
         <div className="mt-3 grid max-h-72 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto pr-1">
@@ -364,7 +416,14 @@ function ResultsPage() {
               <a
                 key={question.id}
                 href={`#question-${questionIndex + 1}`}
-                title={`Question ${questionIndex + 1}: ${!answered ? "skipped" : correct ? "correct" : "wrong"}`}
+                title={t("resultsQuestionStatus", {
+                  count: questionIndex + 1,
+                  status: !answered
+                    ? t("resultsSkipped")
+                    : correct
+                      ? t("resultsCorrect")
+                      : t("resultsWrong"),
+                })}
                 className={`flex h-9 items-center justify-center rounded text-[11px] font-semibold tabular-nums ${
                   !answered
                     ? "bg-muted text-muted-foreground"
@@ -375,7 +434,11 @@ function ResultsPage() {
               >
                 {questionIndex + 1}
                 <span className="sr-only">
-                  {!answered ? "skipped" : correct ? "correct" : "wrong"}
+                  {!answered
+                    ? t("resultsSkipped")
+                    : correct
+                      ? t("resultsCorrect")
+                      : t("resultsWrong")}
                 </span>
               </a>
             );

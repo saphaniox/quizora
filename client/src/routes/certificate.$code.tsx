@@ -18,7 +18,9 @@ import { countryFlag } from "@/lib/countries";
 import { appLinksText, webAppUrl } from "@/lib/share-links";
 import type { Certificate } from "@/types/quiz";
 import { notifications } from "@/lib/notifications";
-import { certificateCompletionText, getCertificateTier } from "@/lib/certificate-awards";
+import { getCertificateTier } from "@/lib/certificate-awards";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 
 /** Look the code up through the client-hosted API. */
 async function verify(code: string): Promise<{ certificate: Certificate }> {
@@ -28,13 +30,13 @@ async function verify(code: string): Promise<{ certificate: Certificate }> {
 export const Route = createFileRoute("/certificate/$code")({
   head: ({ params }) => ({
     meta: [
-      { title: "Certificate of achievement - Quitech" },
+      { title: `${i18n.t("certificateOfAchievement")} - Quitech` },
       {
         name: "description",
-        content: "A verified Quitech certificate of achievement with holder, section and score.",
+        content: i18n.t("certificateVerifiedDescription"),
       },
-      { property: "og:title", content: "Certificate of achievement - Quitech" },
-      { property: "og:description", content: "A verified Quitech certificate of achievement." },
+      { property: "og:title", content: `${i18n.t("certificateOfAchievement")} - Quitech` },
+      { property: "og:description", content: i18n.t("certificateVerifiedShortDescription") },
       { property: "og:type", content: "website" },
       { property: "og:url", content: `https://quitech.online/certificate/${params.code}` },
       { property: "og:image", content: "https://quitech.online/logo.png" },
@@ -47,6 +49,7 @@ export const Route = createFileRoute("/certificate/$code")({
 
 function CertificatePage() {
   const { code } = Route.useParams();
+  const { t, i18n: locale } = useTranslation();
   const [downloading, setDownloading] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const [qrCode, setQrCode] = useState<string | null>(null);
@@ -80,7 +83,7 @@ function CertificatePage() {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center text-muted-foreground">
-        Checking code...
+        {t("certificateCheckingCode")}
       </div>
     );
   }
@@ -88,16 +91,15 @@ function CertificatePage() {
   if (isError || !data) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <h1 className="text-xl font-semibold text-foreground">We couldn't verify that code</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("certificateVerifyFailed")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          No certificate matches <span className="font-mono">{code}</span>. Check the spelling and
-          try again.
+          {t("certificateNoMatch", { code })}
         </p>
         <Link
           to="/certificate"
           className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
-          Try another code
+          {t("certificateTryAnotherCode")}
         </Link>
       </div>
     );
@@ -177,7 +179,7 @@ function CertificatePage() {
         : certificateTier === "gold"
           ? "text-amber-400/20"
           : "text-blue-300/20";
-  const issuedDate = new Intl.DateTimeFormat(undefined, {
+  const issuedDate = new Intl.DateTimeFormat(locale.resolvedLanguage, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -189,12 +191,12 @@ function CertificatePage() {
     try {
       const { downloadCertificatePdf } = await import("@/lib/certificate-pdf");
       await downloadCertificatePdf(certificate, verificationUrl);
-      notifications.success("Your certificate is ready", {
-        description: "It’s been saved to your device.",
+      notifications.success(t("certificateReady"), {
+        description: t("certificateSavedToDevice"),
       });
     } catch (error) {
-      notifications.error("We couldn’t download your certificate", {
-        description: error instanceof Error ? error.message : "Please try again in a little while.",
+      notifications.error(t("certificateDownloadFailed"), {
+        description: error instanceof Error ? error.message : t("pleaseTryAgain"),
       });
     } finally {
       setDownloading(false);
@@ -202,8 +204,8 @@ function CertificatePage() {
   };
 
   const handleShare = async () => {
-    const title = `${certificate.playerName}'s Quitech certificate`;
-    const text = `${certificate.playerName} earned ${certificate.percentage}% in ${certificate.quizTitle} on Quitech.\n\nView the certificate: ${verificationUrl}\n\n${appLinksText()}`;
+    const title = t("certificateShareTitle", { name: certificate.playerName });
+    const text = `${t("certificateShareDescription", { name: certificate.playerName, percentage: certificate.percentage, quiz: certificate.quizTitle })}\n\n${t("certificateViewLink")}: ${verificationUrl}\n\n${appLinksText()}`;
 
     try {
       if (navigator.share) {
@@ -212,16 +214,16 @@ function CertificatePage() {
       }
 
       await navigator.clipboard.writeText(text);
-      setShareStatus("Certificate link copied");
-      notifications.success("Link copied", {
-        description: "Your certificate is ready to share.",
+      setShareStatus(t("certificateLinkCopied"));
+      notifications.success(t("linkCopied"), {
+        description: t("certificateReadyToShare"),
       });
       window.setTimeout(() => setShareStatus(""), 2500);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareStatus("Sharing didn’t go through");
-      notifications.error("We couldn’t share it just now", {
-        description: "Please try again, or copy the certificate link instead.",
+      setShareStatus(t("certificateSharingFailed"));
+      notifications.error(t("certificateShareFailed"), {
+        description: t("certificateShareTryAgain"),
       });
       window.setTimeout(() => setShareStatus(""), 2500);
     }
@@ -299,14 +301,14 @@ function CertificatePage() {
               />
               <div>
                 <p className="text-base font-semibold text-slate-950">Quitech</p>
-                <p className="text-xs text-slate-500">Learn, challenge & progress</p>
+                <p className="text-xs text-slate-500">{t("certificateTagline")}</p>
               </div>
             </div>
             <div
               className={`inline-flex w-fit items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold ${certificateTheme.badge}`}
             >
               <BadgeCheck className="h-4 w-4" />
-              {certificate.maxScore} questions answered · Verified
+              {t("certificateQuestionCountVerified", { count: certificate.maxScore })}
             </div>
           </div>
 
@@ -315,7 +317,7 @@ function CertificatePage() {
             <p
               className={`mt-5 text-xs font-semibold uppercase tracking-[0.2em] ${certificateTheme.title}`}
             >
-              Certificate of Achievement
+              {t("certificateOfAchievement")}
             </p>
             <div
               className="mx-auto mt-4 flex max-w-xs items-center justify-center gap-3"
@@ -327,11 +329,15 @@ function CertificatePage() {
               <span className={`h-1.5 w-1.5 rounded-full ${certificateTheme.dot}`} />
               <span className={`h-px flex-1 ${certificateTheme.rule}`} />
             </div>
-            <p className="mt-5 text-sm text-slate-600">Presented with pride to</p>
+            <p className="mt-5 text-sm text-slate-600">{t("certificatePresentedTo")}</p>
             <h1 className="mt-3 wrap-break-word text-3xl font-bold text-slate-950 sm:text-4xl">
               {certificate.playerName}
             </h1>
-            <p className="mt-5 text-sm text-slate-600">{certificateCompletionText(certificate)}</p>
+            <p className="mt-5 text-sm text-slate-600">
+              {certificate.maxScore === 500
+                ? t("certificateCompletionFull", { count: certificate.maxScore })
+                : t("certificateCompletionQuiz", { count: certificate.maxScore })}
+            </p>
             <p className="mt-3 wrap-break-word text-xl font-semibold text-slate-950 sm:text-2xl">
               {certificate.quizTitle}
             </p>
@@ -343,25 +349,24 @@ function CertificatePage() {
           </div>
 
           <p className={`mx-auto mt-6 max-w-2xl text-sm italic ${certificateTheme.title}`}>
-            Awarded in recognition of the learner&apos;s focused learning, persistence and
-            achievement.
+            {t("certificateAwardedRecognition")}
           </p>
 
           <div className="mx-auto mt-8 grid max-w-4xl gap-4 border-y border-slate-200 py-5 text-left sm:grid-cols-3">
             <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Final Score</p>
+              <p className="text-xs font-medium uppercase text-slate-500">{t("certificateFinalScore")}</p>
               <p className="mt-1 text-xl font-bold text-emerald-700">{certificate.percentage}%</p>
             </div>
             <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Issued</p>
+              <p className="text-xs font-medium uppercase text-slate-500">{t("certificateIssued")}</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{issuedDate}</p>
             </div>
             <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Country</p>
+              <p className="text-xs font-medium uppercase text-slate-500">{t("country")}</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">
                 {certificate.countryName
                   ? `${countryFlag(certificate.countryCode ?? "")} ${certificate.countryName}`
-                  : "Not provided"}
+                  : t("certificateNotProvided")}
               </p>
             </div>
           </div>
@@ -369,20 +374,20 @@ function CertificatePage() {
           <div className="mx-auto mt-8 grid max-w-4xl overflow-hidden rounded-md border border-slate-200 bg-slate-50 text-left sm:grid-cols-[1fr_1.2fr_9rem] sm:divide-x sm:divide-slate-200">
             <div className="p-4 sm:p-5">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase text-emerald-700">
-                <BadgeCheck className="h-4 w-4" /> Verified online
+                <BadgeCheck className="h-4 w-4" /> {t("certificateVerifiedOnline")}
               </div>
-              <p className="mt-3 text-sm font-semibold text-slate-900">Quitech Verification</p>
+              <p className="mt-3 text-sm font-semibold text-slate-900">{t("certificateVerification")}</p>
               <p className="mt-1 text-xs text-slate-500">
-                Digitally issued and publicly verifiable
+                {t("certificateDigitallyVerifiable")}
               </p>
             </div>
             <div className="border-t border-slate-200 p-4 sm:border-t-0 sm:p-5 sm:text-center">
-              <p className="text-xs font-medium uppercase text-slate-500">Credential ID</p>
+              <p className="text-xs font-medium uppercase text-slate-500">{t("certificateCredentialId")}</p>
               <p className="mt-2 break-all font-mono text-sm font-semibold text-slate-900">
                 {certificate.code}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                Use this ID or scan the code to confirm authenticity
+                {t("certificateUseIdOrScan")}
               </p>
             </div>
             <div className="flex min-h-40 items-center justify-center border-t border-slate-200 p-3 sm:min-h-0 sm:border-t-0">
@@ -390,11 +395,11 @@ function CertificatePage() {
                 <div className="flex flex-col items-center gap-1.5">
                   <img
                     src={qrCode}
-                    alt="Scan to verify this certificate"
+                    alt={t("certificateScanToVerify")}
                     className="h-24 w-24 bg-white p-1"
                   />
                   <p className="text-[10px] font-semibold uppercase text-slate-500">
-                    Scan to verify
+                    {t("certificateScanToVerify")}
                   </p>
                 </div>
               ) : (
@@ -404,7 +409,7 @@ function CertificatePage() {
           </div>
 
           <div className="mt-6 border-t border-amber-600/30 pt-4 text-center">
-            <p className="text-xs font-semibold text-slate-800">Powered by SAPTech Uganda</p>
+            <p className="text-xs font-semibold text-slate-800">{t("poweredBy")} SAPTech Uganda</p>
           </div>
         </div>
       </div>
@@ -415,7 +420,7 @@ function CertificatePage() {
           onClick={() => window.print()}
           className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:py-2"
         >
-          <Printer className="h-4 w-4" /> Print
+          <Printer className="h-4 w-4" /> {t("print")}
         </button>
         <button
           type="button"
@@ -428,20 +433,20 @@ function CertificatePage() {
           ) : (
             <Download className="h-4 w-4" />
           )}
-          Download PDF
+          {t("downloadPdf")}
         </button>
         <button
           type="button"
           onClick={() => void handleShare()}
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
         >
-          <Share2 className="h-4 w-4" /> Share
+          <Share2 className="h-4 w-4" /> {t("share")}
         </button>
         <Link
           to="/"
           className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
         >
-          Back to quizzes
+          {t("backToQuizzes")}
         </Link>
       </div>
       {shareStatus && (

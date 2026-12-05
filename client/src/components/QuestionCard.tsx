@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, XCircle, ArrowRight, Flag } from "lucide-react";
 import type { QuizQuestion } from "@/types/quiz";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface QuestionCardProps {
   question: QuizQuestion;
@@ -30,16 +31,15 @@ export function QuestionCard({
   onReport,
   reported = false,
 }: QuestionCardProps) {
+  const { t } = useTranslation();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-6 lg:p-8">
       <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          Question {questionNumber} of {totalQuestions}
-        </span>
+        <span>{t("questionProgress", { current: questionNumber, total: totalQuestions })}</span>
         <span className="font-medium text-foreground">
-          {Math.round((questionNumber / totalQuestions) * 100)}% complete
+          {t("percentComplete", { percent: Math.round((questionNumber / totalQuestions) * 100) })}
         </span>
       </div>
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -98,7 +98,7 @@ export function QuestionCard({
       </div>
       {showFeedback && explanation && (
         <div className="mt-6 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">Explanation: </span>
+          <span className="font-semibold text-foreground">{t("explanation")} </span>
           {explanation}
         </div>
       )}
@@ -110,7 +110,7 @@ export function QuestionCard({
           className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-70"
         >
           <Flag className="h-3.5 w-3.5" />
-          {reported ? "Thanks, we received your report" : "Something wrong with this question?"}
+          {reported ? t("reportReceived") : t("reportQuestion")}
         </button>
       )}
     </div>

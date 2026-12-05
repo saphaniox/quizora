@@ -12,6 +12,8 @@ import {
 import { LearningBody } from "@/components/LearningBody";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
 import { formatStudyDuration } from "@/lib/learning";
+import { useTranslation } from "react-i18next";
+import i18n from "@/lib/i18n";
 import {
   getCurrentUser,
   getLearningLesson,
@@ -21,12 +23,13 @@ import {
 
 export const Route = createFileRoute("/learn/$slug")({
   head: () => ({
-    meta: [{ title: "Study lesson - Quitech" }],
+    meta: [{ title: `${i18n.t("studyLesson")} - Quitech` }],
   }),
   component: LearningLessonPage,
 });
 
 function LearningLessonPage() {
+  const { t } = useTranslation();
   const { slug } = Route.useParams();
   const queryClient = useQueryClient();
   const lessonQuery = useQuery({
@@ -78,7 +81,7 @@ function LearningLessonPage() {
   if (lessonQuery.isLoading) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-12 text-sm text-muted-foreground">
-        Loading lesson…
+        {t("loadingLesson")}
       </main>
     );
   }
@@ -86,14 +89,13 @@ function LearningLessonPage() {
     return (
       <main className="mx-auto max-w-4xl px-4 py-12">
         <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          Could not load this lesson.{" "}
-          {lessonQuery.error instanceof Error ? lessonQuery.error.message : ""}
+          {t("couldNotLoadThisLesson")}
         </p>
         <Link
           to="/learn"
           className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to study library
+          <ArrowLeft className="h-4 w-4" /> {t("backToStudyLibrary")}
         </Link>
       </main>
     );
@@ -105,7 +107,7 @@ function LearningLessonPage() {
         to="/learn"
         className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Study library
+        <ArrowLeft className="h-4 w-4" /> {t("studyLibrary")}
       </Link>
 
       <header className="mt-5 rounded-2xl border border-primary/20 bg-linear-to-br from-primary/10 via-card to-card p-6 sm:p-9">
@@ -118,26 +120,27 @@ function LearningLessonPage() {
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{lesson.summary}</p>
         <div className="mt-5 flex flex-wrap gap-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-3 py-1.5">
-            <Clock3 className="h-3.5 w-3.5" /> About {formatStudyDuration(lesson.estimatedMinutes)}
+            <Clock3 className="h-3.5 w-3.5" />{" "}
+            {t("aboutMinutes", { duration: formatStudyDuration(lesson.estimatedMinutes) })}
           </span>
           <span className="rounded-full border border-border bg-background/80 px-3 py-1.5">
             {lesson.difficulty}
           </span>
           <span className="rounded-full border border-border bg-background/80 px-3 py-1.5">
             {lesson.reviewedAt
-              ? `Content reviewed ${new Date(`${lesson.reviewedAt}T00:00:00`).toLocaleDateString()}`
-              : "Expert review pending"}
+              ? t("contentReviewedOn", {
+                  date: new Date(`${lesson.reviewedAt}T00:00:00`).toLocaleDateString(),
+                })
+              : t("expertReviewPending")}
           </span>
         </div>
       </header>
 
       <section className="mt-6 rounded-xl border border-border bg-card p-5 sm:p-7">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
-          <BookOpenCheck className="h-5 w-5 text-primary" /> Learning objectives
+          <BookOpenCheck className="h-5 w-5 text-primary" /> {t("learningObjectives")}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          By the end of this lesson, you should be able to:
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("lessonObjectivesIntro")}</p>
         <ul className="mt-4 space-y-3">
           {lesson.objectives.map((objective) => (
             <li key={objective} className="flex gap-3 text-sm leading-6 text-foreground">
@@ -153,10 +156,8 @@ function LearningLessonPage() {
       </article>
 
       <section className="mt-6 rounded-xl border border-border bg-muted/20 p-5 sm:p-7">
-        <h2 className="text-lg font-semibold text-foreground">Sources and further study</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          References are provided so you can check details and continue learning from the source.
-        </p>
+        <h2 className="text-lg font-semibold text-foreground">{t("sourcesFurtherStudy")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("referencesIntro")}</p>
         <ul className="mt-4 space-y-2">
           {lesson.sources.map((source) => (
             <li key={source.url}>
@@ -175,9 +176,9 @@ function LearningLessonPage() {
 
       <section className="mt-6 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h2 className="font-semibold text-foreground">Ready to check your understanding?</h2>
+          <h2 className="font-semibold text-foreground">{t("readyToCheckUnderstanding")}</h2>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">
-            Practice after studying, and use the feedback to decide what to review next.
+            {t("practiceFeedbackIntro")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -189,7 +190,7 @@ function LearningLessonPage() {
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-60"
             >
               <CheckCircle2 className="h-4 w-4" />
-              {progress?.status === "completed" ? "Lesson completed" : "Mark lesson complete"}
+              {progress?.status === "completed" ? t("lessonCompleted") : t("markLessonComplete")}
             </button>
           ) : (
             <Link
@@ -197,7 +198,7 @@ function LearningLessonPage() {
               search={{ mode: "signup" }}
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-accent"
             >
-              Sign in to track progress
+              {t("signInTrackProgress")}
             </Link>
           )}
           {lesson.quizSectionId && (
@@ -206,7 +207,9 @@ function LearningLessonPage() {
               params={{ id: lesson.quizSectionId }}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
-              Practice {lesson.quizTitle ? `· ${lesson.quizTitle}` : "this topic"}
+              {t("practiceTopic", {
+                topic: lesson.quizTitle || t("thisTopic"),
+              })}
               <ArrowRight className="h-4 w-4" />
             </Link>
           )}
@@ -214,8 +217,7 @@ function LearningLessonPage() {
       </section>
       {progressMutation.isError && (
         <p className="mt-3 text-sm text-destructive" role="alert">
-          Could not save study progress.{" "}
-          {progressMutation.error instanceof Error ? progressMutation.error.message : ""}
+          {t("couldNotSaveProgress")}
         </p>
       )}
 

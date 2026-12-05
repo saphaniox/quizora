@@ -31,20 +31,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import i18n from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/history")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "My progress - Quitech" },
+      { title: i18n.t("historyMetaTitle") },
       {
         name: "description",
-        content: "Track every quiz attempt, your best scores and the certificates you earned.",
+        content: i18n.t("historyMetaDescription"),
       },
-      { property: "og:title", content: "My progress - Quitech" },
+      { property: "og:title", content: i18n.t("historyMetaTitle") },
       {
         property: "og:description",
-        content: "Track your quiz attempts, best scores and earned certificates.",
+        content: i18n.t("historyMetaDescription"),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,6 +56,7 @@ export const Route = createFileRoute("/history")({
 });
 
 function HistoryPage() {
+  const { t, i18n: translationInstance } = useTranslation();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [progress, setProgress] = useState<SavedProgress[]>([]);
@@ -61,6 +64,13 @@ function HistoryPage() {
   const [accountSynced, setAccountSynced] = useState(false);
   const [bookmarkedQuizIds, setBookmarkedQuizIds] = useState<string[]>([]);
   const [progressToDrop, setProgressToDrop] = useState<SavedProgress | null>(null);
+
+  useEffect(() => {
+    document.title = t("historyMetaTitle");
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t("historyMetaDescription"));
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("historyMetaTitle"));
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("historyMetaDescription"));
+  }, [t, translationInstance.language]);
 
   useEffect(() => {
     let active = true;
@@ -140,13 +150,12 @@ function HistoryPage() {
         ),
       );
       setProgressToDrop(null);
-      notifications.success("Saved quiz removed", {
-        description: "You can start it again whenever you’re ready.",
+      notifications.success(t("historySavedQuizRemoved"), {
+        description: t("historySavedQuizRemovedDescription"),
       });
-    } catch (failure) {
-      notifications.error("We couldn’t remove that saved quiz", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("historyRemoveFailed"), {
+        description: t("quizFlowTryAgainSoon"),
       });
     }
   };
@@ -162,13 +171,12 @@ function HistoryPage() {
       );
       notifications.success(
         visible
-          ? "Your result is now on the leaderboard"
-          : "Your result is now hidden from the leaderboard",
+          ? t("historyLeaderboardShown")
+          : t("historyLeaderboardHidden"),
       );
-    } catch (failure) {
-      notifications.error("We couldn’t update that leaderboard setting", {
-        description:
-          failure instanceof Error ? failure.message : "Please try again in a little while.",
+    } catch {
+      notifications.error(t("historyUpdateLeaderboardFailed"), {
+        description: t("quizFlowTryAgainSoon"),
       });
     }
   };
@@ -177,32 +185,38 @@ function HistoryPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="flex items-center gap-3">
         <HistoryIcon className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">My progress</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {t("historyProgressTitle")}
+        </h1>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         {accountSynced
-          ? "Saved to your Quitech account and available across devices."
-          : "Saved privately on this device - no account needed."}
+          ? t("historySynced")
+          : t("historyLocal")}
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {[
-          { label: "Attempts", value: attempts },
-          { label: "Best score", value: `${best}%` },
-          { label: "Average", value: `${average}%` },
-          { label: "Days in a row", value: streak },
+          { label: "attempts", text: t("historyAttempts"), value: attempts },
+          { label: "best", text: t("historyBestScore"), value: `${best}%` },
+          { label: "average", text: t("historyAverage"), value: `${average}%` },
+          { label: "streak", text: t("historyDaysInRow"), value: streak },
         ].map((stat) => (
           <div key={stat.label} className="rounded-lg border border-border bg-card p-4 shadow-sm">
-            <dt className="text-xs uppercase tracking-wide text-muted-foreground">{stat.label}</dt>
-            <dd className="mt-1 text-2xl font-semibold text-card-foreground">{stat.value}</dd>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">{stat.text}</dt>
+            <dd className="mt-1 text-2xl font-semibold text-card-foreground">
+              {stat.value ?? streak}
+            </dd>
           </div>
         ))}
       </dl>
 
       {bookmarkedQuizIds.length > 0 && (
         <section className="mt-8 rounded-lg border border-amber-500/30 bg-amber-500/5 p-5">
-          <h2 className="text-base font-semibold text-foreground">Topics to come back to</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Your saved quizzes are waiting here.</p>
+          <h2 className="text-base font-semibold text-foreground">{t("historyTopicsToReturn")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("historySavedQuizzesWaiting")}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {bookmarkedQuizIds.map((quizId) => (
               <Link
@@ -220,7 +234,9 @@ function HistoryPage() {
 
       {certificates.length > 0 && (
         <>
-          <h2 className="mt-10 text-lg font-semibold text-foreground">Certificates</h2>
+          <h2 className="mt-10 text-lg font-semibold text-foreground">
+            {t("historyCertificates")}
+          </h2>
           <ul className="mt-3 space-y-2">
             {certificates.map((certificate) => (
               <li
@@ -249,7 +265,7 @@ function HistoryPage() {
       )}
 
       <div className="mt-10 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-foreground">Recent attempts</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("historyRecentAttempts")}</h2>
         {attempts > 0 && !accountSynced && (
           <button
             type="button"
@@ -259,14 +275,16 @@ function HistoryPage() {
             }}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive"
           >
-            <Trash2 className="h-4 w-4" /> Clear
+            <Trash2 className="h-4 w-4" /> {t("historyClear")}
           </button>
         )}
       </div>
 
       {progress.length > 0 && (
         <section className="mt-4">
-          <h2 className="mb-3 text-lg font-semibold text-foreground">Saved progress</h2>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">
+            {t("historySavedProgress")}
+          </h2>
           <ul className="space-y-2">
             {progress.map((item) => (
               <li
@@ -275,12 +293,16 @@ function HistoryPage() {
               >
                 <div className="min-w-0">
                   <p className="wrap-break-word text-sm font-medium text-foreground">
-                    {quizTitles[item.quizId] ?? "Unfinished quiz"}
+                    {quizTitles[item.quizId] ?? t("historyUnfinishedQuiz")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {item.challengeId ? "Friend challenge · " : ""}
-                    {Object.keys(item.answers).length} answers saved - last opened{" "}
-                    {new Date(item.savedAt).toLocaleString()}
+                    {item.challengeId ? `${t("historyFriendChallenge")} · ` : ""}
+                    {t("historyAnswersSaved", {
+                      count: Object.keys(item.answers).length,
+                      date: new Date(item.savedAt).toLocaleString(
+                        translationInstance.resolvedLanguage ?? "en",
+                      ),
+                    })}
                   </p>
                 </div>
                 <a
@@ -289,14 +311,14 @@ function HistoryPage() {
                   }`}
                   className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
-                  <Play className="h-4 w-4" /> Resume
+                  <Play className="h-4 w-4" /> {t("historyResume")}
                 </a>
                 <button
                   type="button"
                   onClick={() => setProgressToDrop(item)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-md border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
                 >
-                  <Trash2 className="h-4 w-4" /> Drop
+                  <Trash2 className="h-4 w-4" /> {t("historyDrop")}
                 </button>
               </li>
             ))}
@@ -306,15 +328,15 @@ function HistoryPage() {
 
       {attempts === 0 && progress.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-border p-8 text-center sm:p-12">
-          <p className="font-medium text-foreground">Nothing here yet</p>
+          <p className="font-medium text-foreground">{t("historyEmpty")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Complete a section and your results will show up here.
+            {t("historyEmptyDescription")}
           </p>
           <Link
             to="/"
             className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            Browse sections
+            {t("historyBrowseSections")}
           </Link>
         </div>
       ) : (
@@ -329,7 +351,10 @@ function HistoryPage() {
                   {item.quizTitle}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {item.levelName} - {new Date(item.completedAt).toLocaleString()}
+                  {item.levelName} ·{" "}
+                  {new Date(item.completedAt).toLocaleString(
+                    translationInstance.resolvedLanguage ?? "en",
+                  )}
                 </p>
                 {item.countryName && (
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -350,7 +375,7 @@ function HistoryPage() {
                     }
                     className="h-4 w-4 accent-primary"
                   />
-                  Show on leaderboard
+                  {t("historyShowLeaderboard")}
                 </label>
               )}
             </li>
@@ -364,15 +389,15 @@ function HistoryPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this saved quiz?</AlertDialogTitle>
+            <AlertDialogTitle>{t("historyRemoveDialogTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove the quiz from My progress. You can’t undo this.
+              {t("historyRemoveDialogDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep progress</AlertDialogCancel>
+            <AlertDialogCancel>{t("historyKeepProgress")}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void dropProgress()}>
-              Remove saved quiz
+              {t("historyRemoveSavedQuiz")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

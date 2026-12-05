@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Award, Clock, ListChecks } from "lucide-react";
 import type { QuizSummary } from "@/types/quiz";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 const difficultyStyles: Record<string, string> = {
   Easy: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -9,13 +10,18 @@ const difficultyStyles: Record<string, string> = {
   Hard: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
 };
 
-const difficultyCopy: Record<string, string> = {
-  Easy: "Gentle start",
-  Medium: "Focused challenge",
-  Hard: "Deep practice",
-};
-
 export function QuizCard({ quiz }: { quiz: QuizSummary }) {
+  const { t } = useTranslation();
+  const difficultyCopy: Record<string, string> = {
+    Easy: t("gentleStart"),
+    Medium: t("focusedChallenge"),
+    Hard: t("deepPractice"),
+  };
+  const difficultyLabel: Record<string, string> = {
+    Easy: t("difficultyEasy"),
+    Medium: t("difficultyMedium"),
+    Hard: t("difficultyHard"),
+  };
   return (
     <Link
       to="/quizzes/$id"
@@ -32,7 +38,7 @@ export function QuizCard({ quiz }: { quiz: QuizSummary }) {
             difficultyStyles[quiz.difficulty] ?? "bg-muted text-muted-foreground",
           )}
         >
-          {quiz.difficulty}
+          {difficultyLabel[quiz.difficulty] ?? quiz.difficulty}
         </span>
       </div>
 
@@ -43,33 +49,36 @@ export function QuizCard({ quiz }: { quiz: QuizSummary }) {
         {quiz.description}
       </p>
 
-      <p className="mt-4 text-xs font-medium text-primary">Subject: {quiz.category}</p>
+      <p className="mt-4 text-xs font-medium text-primary">
+        {t("categorySubject")} {quiz.category}
+      </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {difficultyCopy[quiz.difficulty] ?? "Practice round"} · {quiz.difficulty}
+        {difficultyCopy[quiz.difficulty] ?? t("practiceRound")} ·{" "}
+        {difficultyLabel[quiz.difficulty] ?? quiz.difficulty}
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <ListChecks className="h-3.5 w-3.5" />
-          {quiz.questionCount} questions
+          {quiz.questionCount} {t("questions")}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" />
           {quiz.timeLimitSeconds > 0
-            ? `${Math.ceil(quiz.timeLimitSeconds / 60)} min`
-            : "Self-paced"}
+            ? `${Math.ceil(quiz.timeLimitSeconds / 60)} ${t("minutes")}`
+            : t("selfPaced")}
         </span>
       </div>
 
       {quiz.questionCount === 500 && (
         <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
           <Award className="h-3.5 w-3.5" />
-          500-question certificate path - save and resume - score 80%+
+          {t("certificatePath")}
         </span>
       )}
 
       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-        Start this practice
+        {t("startPractice")}
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
