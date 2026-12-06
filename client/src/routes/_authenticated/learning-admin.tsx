@@ -138,13 +138,14 @@ function LearningAdminPage() {
       ),
     [lessons],
   );
+  const defaultLevelId = levels[0]?.id;
 
   useEffect(() => {
-    if (!levels.length || editingSlug) return;
+    if (!defaultLevelId || editingSlug) return;
     setForm((current) =>
-      levels.some((level) => level.id === current.levelId) ? current : emptyForm(levels[0].id),
+      levels.some((level) => level.id === current.levelId) ? current : emptyForm(defaultLevelId),
     );
-  }, [editingSlug, levels]);
+  }, [defaultLevelId, editingSlug, levels]);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin", "learning"] });

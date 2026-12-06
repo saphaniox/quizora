@@ -1,6 +1,6 @@
 import type { Level } from "@/types/quiz";
 
-// Generated from https://api.quitech.online/levels; keep this snapshot bundled for offline startup.
+// Generated from local question banks; keep this snapshot bundled for offline startup.
 export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
   levels: [
     {
@@ -1177,10 +1177,10 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
     {
       id: "popular-topics",
       name: "Football & Fan Favourites",
-      tagline: "Football, gaming, and the topics fans love.",
+      tagline: "Football and the topics fans love.",
       ageRange: "Ages 13+",
       order: 5,
-      questionCount: 12000,
+      questionCount: 11500,
       sections: [
         {
           id: "popular-football",
@@ -1481,23 +1481,72 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
           timeLimitSeconds: 0,
           questionCount: 500,
         },
+      ],
+    },
+    {
+      id: "gaming-esports",
+      name: "Gaming & Esports",
+      tagline: "Play, compete, create, and connect with confidence.",
+      ageRange: "Ages 13+",
+      order: 6,
+      questionCount: 200,
+      sections: [
         {
           id: "popular-gaming",
-          title: "Gaming",
+          title: "Gaming Fundamentals",
           description:
-            "Video game genres, mechanics, esports and gaming culture. Built for curious learners who want quick recall, challenge, and steady progress.",
-          category: "Gaming",
-          levelId: "popular-topics",
-          levelName: "Football & Fan Favourites",
+            "Understand game systems, player choices, accessible design, and the language used across different kinds of games.",
+          category: "Gaming Fundamentals",
+          levelId: "gaming-esports",
+          levelName: "Gaming & Esports",
           sectionId: "popular-gaming",
           difficulty: "Medium",
           timeLimitSeconds: 0,
-          questionCount: 500,
+          questionCount: 50,
+        },
+        {
+          id: "gaming-competition",
+          title: "Esports & Competitive Play",
+          description:
+            "Explore fair competition, team communication, tournament formats, preparation, and thoughtful match review.",
+          category: "Esports & Competitive Play",
+          levelId: "gaming-esports",
+          levelName: "Gaming & Esports",
+          sectionId: "gaming-competition",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 50,
+        },
+        {
+          id: "gaming-design-tech",
+          title: "Game Design & Technology",
+          description:
+            "Learn how games are built, tested, made accessible, kept responsive, and improved through player feedback.",
+          category: "Game Design & Technology",
+          levelId: "gaming-esports",
+          levelName: "Gaming & Esports",
+          sectionId: "gaming-design-tech",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 50,
+        },
+        {
+          id: "gaming-safe-play",
+          title: "Healthy & Safe Play",
+          description:
+            "Build practical habits for privacy, account security, respectful communities, balanced play, and confident spending.",
+          category: "Healthy & Safe Play",
+          levelId: "gaming-esports",
+          levelName: "Gaming & Esports",
+          sectionId: "gaming-safe-play",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 50,
         },
       ],
     },
   ],
-  totalQuestions: 55500,
+  totalQuestions: 55200,
 };
 
-export const offlineSectionCount = 111;
+export const offlineSectionCount = 114;

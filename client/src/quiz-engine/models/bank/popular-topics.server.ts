@@ -135,44 +135,6 @@ const moviesAndMusic: Facts = [
   ["What is the final list of names shown in a film called?", "The credits"],
 ];
 
-const gaming: Facts = [
-  ["What is a video game played by many people online called?", "A multiplayer game"],
-  ["What does RPG commonly stand for?", "Role-playing game"],
-  ["What does FPS commonly stand for in gaming?", "First-person shooter"],
-  ["What does NPC stand for?", "Non-player character"],
-  ["What is the person controlled by the player called?", "The player character"],
-  ["What is a game's rules and systems together called?", "Gameplay"],
-  ["What is the main story of a game called?", "The campaign"],
-  ["What is a game played competitively by professionals called?", "Esports"],
-  ["What is a temporary improvement collected in a game called?", "A power-up"],
-  ["What is a game area or stage called?", "A level"],
-  ["What is a saved copy of game progress called?", "A save file"],
-  ["What device is used to control many console games?", "A controller"],
-  ["What is a game designed for phones called?", "A mobile game"],
-  ["What is a game released for free but offering optional purchases called?", "Free-to-play"],
-  ["What is downloadable extra game content called?", "DLC"],
-  ["What is a very difficult enemy at the end of an area called?", "A boss"],
-  ["What is the health of a character commonly shown as?", "A health bar"],
-  ["What is a game played from the character's eyes called?", "First-person"],
-  ["What is a game viewed from above or behind the character called?", "Third-person"],
-  ["What does AI mean in games?", "Artificial intelligence"],
-  ["What is a bug in a game?", "A programming or design error"],
-  ["What is updating a game to fix issues called?", "Patching"],
-  ["What is watching someone play a game online called?", "Game streaming"],
-  ["What is a player-versus-player mode called?", "PvP"],
-  ["What is a player-versus-environment mode called?", "PvE"],
-  ["What is a game where players compete to be the last survivor often called?", "A battle royale"],
-  ["What is a game built around exploring and collecting often called?", "An adventure game"],
-  ["What is a game focused on solving challenges called?", "A puzzle game"],
-  ["What is a game focused on managing resources and building called?", "A strategy game"],
-  ["What is the visual appearance of a game called?", "Graphics"],
-  ["What is the virtual world of a game called?", "The game world"],
-  ["What is a player's online identity often called?", "A username"],
-  ["What is a group of players who cooperate called?", "A team"],
-  ["What is communication between players using voice called?", "Voice chat"],
-  ["What is a game's release version available before launch often called?", "A beta"],
-];
-
 const premierLeagueClubDefinitions: Array<readonly [string, string, string, Facts]> = [
   [
     "popular-manchester-united",
@@ -508,11 +470,5 @@ export const popularTopicSections: SectionDefinition[] = [
     "Movies & Music",
     "Film language, music theory, performers and entertainment culture.",
     moviesAndMusic,
-  ),
-  topic(
-    "popular-gaming",
-    "Gaming",
-    "Video game genres, mechanics, esports and gaming culture.",
-    gaming,
   ),
 ];

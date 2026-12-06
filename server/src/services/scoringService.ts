@@ -4,8 +4,10 @@ import * as leaderboardModel from "../models/leaderboardModel.js";
 import * as certificateModel from "../models/certificateModel.js";
 import * as learnerSettingsModel from "../models/learnerSettingsModel.js";
 import {
+  CERTIFICATE_PASS_MARK,
   certificateTierForQuestionCount,
   isCertificateRunEligible,
+  meetsCertificatePassMark,
   requiresAccountForCertificateRun,
 } from "./certificateAwards.js";
 import type {
@@ -317,7 +319,7 @@ export async function scoreSubmission(
   let certificate: Certificate | null = null;
   let certificateMessage: string;
 
-  if (passed && certificateEligible) {
+  if (meetsCertificatePassMark(percentage) && certificateEligible) {
     certificate = await certificateModel.issue({
       code: certificateModel.makeCode(quiz.id),
       awardTier: certificateTier ?? "standard",
@@ -343,12 +345,12 @@ export async function scoreSubmission(
             ? "Diamond"
             : "achievement";
     certificateMessage = `Congratulations! You scored ${percentage}% and earned a ${awardName} certificate in ${quiz.title}.`;
-  } else if (certificateEligible && !passed) {
-    certificateMessage = `You need ${PASS_MARK}% or higher on all ${maxScore} questions to earn this certificate.`;
+  } else if (certificateEligible && !meetsCertificatePassMark(percentage)) {
+    certificateMessage = `You need ${CERTIFICATE_PASS_MARK}% or higher on all ${maxScore} questions to earn this certificate.`;
   } else if (passed) {
-    certificateMessage = `Complete 100 questions with ${PASS_MARK}% or higher for Gold, 200 for Platinum, or all 500 for Diamond.`;
+    certificateMessage = `Complete 100 questions with ${CERTIFICATE_PASS_MARK}% or higher for Gold, 200 for Platinum, or all 500 for Diamond.`;
   } else {
-    certificateMessage = `Gold requires 100 questions, Platinum 200, and Diamond all 500 questions. A score of ${PASS_MARK}% or higher is required.`;
+    certificateMessage = `Gold requires 100 questions, Platinum 200, and Diamond all 500 questions. A score of ${CERTIFICATE_PASS_MARK}% or higher is required.`;
   }
 
   const leaderboardRank = leaderboardResult

@@ -218,7 +218,7 @@ function HomePage() {
                 label: t("quizSections"),
                 value: levels.reduce((n, l) => n + l.sections.length, 0) || "-",
               },
-              { icon: Award, label: t("certificatePassMark"), value: "80%" },
+              { icon: Award, label: t("certificatePassMark"), value: "50%" },
             ].map(({ icon: Icon, label, value }) => (
               <div
                 key={label}
@@ -365,58 +365,6 @@ function HomePage() {
         </section>
       )}
 
-      <section
-        className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-2 sm:px-6 xl:grid-cols-4 lg:px-8"
-        aria-label={t("learningTools")}
-      >
-        {[
-          {
-            to: "/learn",
-            icon: BookOpenCheck,
-            title: "studyLesson",
-            copy: "chooseCourse",
-          },
-          {
-            to: "/daily-challenge",
-            icon: CalendarDays,
-            title: "dailyChallenge",
-            copy: "focusedQuiz",
-          },
-          {
-            to: "/study-guides",
-            icon: BookOpen,
-            title: "studyGuides",
-            copy: "steadyRoutine",
-          },
-          {
-            to: "/revision-notes",
-            icon: BookOpenCheck,
-            title: "revisionNotes",
-            copy: "refreshIdeas",
-          },
-          {
-            to: "/revision",
-            icon: RotateCcw,
-            title: "revisionQueue",
-            copy: "missedQuestions",
-          },
-        ].map(({ to, icon: Icon, title, copy }) => (
-          <Link
-            key={to}
-            to={to}
-            className="group flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Icon className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-semibold text-foreground">{t(title)}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{t(copy)}</span>
-            </span>
-          </Link>
-        ))}
-      </section>
-
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {isLoading && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -550,6 +498,58 @@ function HomePage() {
             </div>
           </>
         )}
+      </section>
+
+      <section
+        className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-2 sm:px-6 xl:grid-cols-4 lg:px-8"
+        aria-label={t("learningTools")}
+      >
+        {[
+          {
+            to: "/learn",
+            icon: BookOpenCheck,
+            title: "studyLesson",
+            copy: "chooseCourse",
+          },
+          {
+            to: "/daily-challenge",
+            icon: CalendarDays,
+            title: "dailyChallenge",
+            copy: "focusedQuiz",
+          },
+          {
+            to: "/study-guides",
+            icon: BookOpen,
+            title: "studyGuides",
+            copy: "steadyRoutine",
+          },
+          {
+            to: "/revision-notes",
+            icon: BookOpenCheck,
+            title: "revisionNotes",
+            copy: "refreshIdeas",
+          },
+          {
+            to: "/revision",
+            icon: RotateCcw,
+            title: "revisionQueue",
+            copy: "missedQuestions",
+          },
+        ].map(({ to, icon: Icon, title, copy }) => (
+          <Link
+            key={to}
+            to={to}
+            className="group flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Icon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">{t(title)}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{t(copy)}</span>
+            </span>
+          </Link>
+        ))}
       </section>
     </div>
   );

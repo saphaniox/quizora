@@ -32,6 +32,7 @@ import {
   collegeExtraTopics,
 } from "./bank/topics-extra.server";
 import { popularTopicSections } from "./bank/popular-topics.server";
+import { gamingEsportsSections } from "../../../../server/src/models/bank/gaming-esports.ts";
 
 export const PASS_MARK = 80;
 export const CERTIFICATE_QUESTION_COUNT = FULL_SECTION_CERTIFICATE_QUESTION_COUNT;
@@ -45,6 +46,8 @@ const descriptionTails: Record<string, string> = {
     "Built for practical workplace review, interview preparation, and certification practice.",
   "popular-topics":
     "Built for curious learners who want quick recall, challenge, and steady progress.",
+  "gaming-esports":
+    "Built for curious players who want to understand games, compete thoughtfully, and play safely.",
 };
 
 function sectionDescription(levelId: string, description: string): string {
@@ -210,10 +213,18 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
   {
     id: "popular-topics",
     name: "Football & Fan Favourites",
-    tagline: "Football, gaming, and the topics fans love.",
+    tagline: "Football and the topics fans love.",
     ageRange: "Ages 13+",
     order: 5,
     sections: popularTopicSections,
+  },
+  {
+    id: "gaming-esports",
+    name: "Gaming & Esports",
+    tagline: "Play, compete, create, and connect with confidence.",
+    ageRange: "Ages 13+",
+    order: 6,
+    sections: gamingEsportsSections,
   },
 ];
 
@@ -233,7 +244,10 @@ function draftsBySection(): Map<string, Draft[]> {
         uniquePrompts.add(prompt);
         sectionDrafts.push(item);
       }
-      drafts.set(section.id, expandSectionToQuestionCount(section.name, sectionDrafts));
+      drafts.set(
+        section.id,
+        expandSectionToQuestionCount(section.name, sectionDrafts, section.target),
+      );
     }
   }
 

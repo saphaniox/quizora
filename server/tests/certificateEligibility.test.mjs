@@ -8,8 +8,10 @@ import {
   toPublicQuiz,
 } from "../dist/models/quizModel.js";
 import {
+  CERTIFICATE_PASS_MARK,
   certificateTierForQuestionCount,
   isCertificateRunEligible,
+  meetsCertificatePassMark,
   requiresAccountForCertificateRun,
 } from "../dist/services/certificateAwards.js";
 
@@ -60,6 +62,9 @@ test("full runs of 100 or 200 questions qualify for tiered certificates", () => 
   assert.equal(certificateTierForQuestionCount(50), null);
   assert.equal(isCertificateRunEligible(100, false), true);
   assert.equal(isCertificateRunEligible(200, false), true);
+  assert.equal(CERTIFICATE_PASS_MARK, 50);
+  assert.equal(meetsCertificatePassMark(50), true);
+  assert.equal(meetsCertificatePassMark(49), false);
   assert.equal(PASS_MARK, 80);
 });
 
@@ -131,6 +136,48 @@ test("new foundation banks have 500 distinct questions and usable answer choices
           question.correctOptionIndex >= 0 &&
           question.correctOptionIndex < 4,
         `${question.id} has an invalid answer key`,
+      );
+    }
+  }
+});
+
+test("Gaming & Esports has four focused sections of authored, explained questions", () => {
+  const sections = listBuiltInQuizzes().filter(
+    ({ levelId }) => levelId === "gaming-esports",
+  );
+  assert.equal(sections.length, 4);
+  assert.ok(sections.some(({ id }) => id === "popular-gaming"));
+
+  const prompts = new Set();
+  for (const section of sections) {
+    assert.equal(section.questions.length, 50, `${section.id} should have 50 questions`);
+    assert.equal(
+      toPublicQuiz(section).certificateEligible,
+      false,
+      `${section.id} should remain practice-only`,
+    );
+    for (const question of section.questions) {
+      assert.ok(!prompts.has(question.text), `${question.id} repeats a gaming prompt`);
+      prompts.add(question.text);
+      assert.equal(new Set(question.options).size, 4, `${question.id} has repeated choices`);
+      assert.ok(
+        question.explanation.trim().length >= 50,
+        `${question.id} needs a useful explanation`,
+      );
+      assert.doesNotMatch(
+        question.explanation,
+        /^(the )?correct answer is:?/i,
+        `${question.id} has a generic explanation`,
+      );
+      assert.doesNotMatch(
+        question.explanation,
+        /^(the question asks|.+ is asking for)\b/i,
+        `${question.id} has a weak explanation`,
+      );
+      assert.doesNotMatch(
+        question.text,
+        /\b(?:report|claim|set|week|lesson|event|scenario|paragraph)\s+\d+\b/i,
+        `${question.id} contains a synthetic sequence label`,
       );
     }
   }

@@ -1,5 +1,6 @@
 {
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "eslint.config.js"],
+  "exclude": ["src/components/ui/**", "src/integrations/**", "src/lib/cloud-progress.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",

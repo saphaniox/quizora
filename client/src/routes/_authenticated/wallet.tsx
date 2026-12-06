@@ -692,10 +692,12 @@ function WalletEmailChoice({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 text-sm text-foreground">
@@ -703,6 +705,7 @@ function WalletEmailChoice({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
         className="h-5 w-5 shrink-0 accent-primary"
       />

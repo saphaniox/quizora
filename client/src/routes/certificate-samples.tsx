@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Award, Download, Eye, Gem, Loader2, X } from "lucide-react";
+import { ArrowRight, Award, Download, Eye, Gem, Loader2, QrCode, X } from "lucide-react";
 import type { Certificate, CertificateTier } from "@/types/quiz";
 import { notifications } from "@/lib/notifications";
 import { Capacitor } from "@capacitor/core";
@@ -24,7 +24,7 @@ const samples: {
   {
     tier: "gold",
     questions: 100,
-    score: 88,
+    score: 50,
     titleKey: "certSampleTitleGold",
     levelKey: "certSampleLevelGold",
     requirementKey: "certSampleRequirementGold",
@@ -36,7 +36,7 @@ const samples: {
   {
     tier: "platinum",
     questions: 200,
-    score: 176,
+    score: 100,
     titleKey: "certSampleTitlePlatinum",
     levelKey: "certSampleLevelPlatinum",
     requirementKey: "certSampleRequirementPlatinum",
@@ -48,7 +48,7 @@ const samples: {
   {
     tier: "diamond",
     questions: 500,
-    score: 450,
+    score: 250,
     titleKey: "certSampleTitleDiamond",
     levelKey: "certSampleLevelDiamond",
     requirementKey: "certSampleRequirementDiamond",
@@ -146,6 +146,11 @@ function CertificateSamplesPage() {
 
       <div className="mx-auto mt-8 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-center text-sm text-muted-foreground">
         {t("certSampleNotice", { mark: t("certSampleInvalidMark") })}
+      </div>
+
+      <div className="mx-auto mt-4 flex max-w-3xl items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+        <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <p>{t("certSampleQrNote")}</p>
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-3">

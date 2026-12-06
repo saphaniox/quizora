@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { format, resolveConfig } from "prettier";
-import { join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 const clientRoot = process.cwd();
 const outputPath = join(clientRoot, "src", "lib", "offline-catalogue.ts");
@@ -11,6 +11,16 @@ const apiUrl = "https://api.quitech.online/levels";
 const siteUrl = "https://quitech.online";
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
+const Module = require("node:module");
+const resolveFilename = Module._resolveFilename;
+
+Module._resolveFilename = function (request, parent, isMain, options) {
+  if (request.endsWith(".js") && parent?.filename.includes(`${sep}server${sep}src${sep}`)) {
+    const typescriptPath = resolve(dirname(parent.filename), `${request.slice(0, -3)}.ts`);
+    if (existsSync(typescriptPath)) request = typescriptPath;
+  }
+  return resolveFilename.call(this, request, parent, isMain, options);
+};
 
 require.extensions[".ts"] = (module, filename) => {
   const source = readFileSync(filename, "utf8");

@@ -13,7 +13,7 @@ import {
 
 export const Route = createFileRoute("/email-preferences")({
   validateSearch: (search: Record<string, unknown>) => ({
-    token: typeof search.token === "string" ? search.token : "",
+    token: typeof search["token"] === "string" ? search["token"] : "",
   }),
   head: () => ({
     meta: [

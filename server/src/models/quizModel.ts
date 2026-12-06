@@ -44,6 +44,7 @@ import {
   collegeExtraTopics,
 } from "./bank/topics-extra.js";
 import { popularTopicSections } from "./bank/popular-topics.js";
+import { gamingEsportsSections } from "./bank/gaming-esports.js";
 
 export const PASS_MARK = 80;
 export const CERTIFICATE_QUESTION_COUNT =
@@ -60,6 +61,8 @@ const descriptionTails: Record<string, string> = {
     "Built for practical workplace review, interview preparation, and certification practice.",
   "popular-topics":
     "Built for curious learners who want quick recall, challenge, and steady progress.",
+  "gaming-esports":
+    "Built for curious players who want to understand games, compete thoughtfully, and play safely.",
 };
 
 function sectionDescription(levelId: string, description: string): string {
@@ -251,10 +254,18 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
   {
     id: "popular-topics",
     name: "Football & Fan Favourites",
-    tagline: "Football, gaming, and the topics fans love.",
+    tagline: "Football and the topics fans love.",
     ageRange: "Ages 13+",
     order: 5,
     sections: popularTopicSections,
+  },
+  {
+    id: "gaming-esports",
+    name: "Gaming & Esports",
+    tagline: "Play, compete, create, and connect with confidence.",
+    ageRange: "Ages 13+",
+    order: 6,
+    sections: gamingEsportsSections,
   },
 ];
 
@@ -272,7 +283,7 @@ function buildQuizzes(): Quiz[] {
       }
       const questions = finalize(
         section.id,
-        expandSectionToQuestionCount(section.name, drafts),
+        expandSectionToQuestionCount(section.name, drafts, section.target),
       );
       out.push({
         id: section.id,

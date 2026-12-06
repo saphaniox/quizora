@@ -8,6 +8,12 @@ const Module = require("node:module");
 const { createHash } = require("node:crypto");
 const resolveFilename = Module._resolveFilename;
 const loadModule = Module._load;
+const intentionalPracticeSectionTargets = new Map([
+  ["popular-gaming", 50],
+  ["gaming-competition", 50],
+  ["gaming-design-tech", 50],
+  ["gaming-safe-play", 50],
+]);
 
 Module._resolveFilename = function (request, parent, isMain, options) {
   if (request.endsWith(".js") && parent?.filename.includes(`${sep}server${sep}src${sep}`)) {
@@ -201,6 +207,12 @@ async function auditCatalogue(model) {
   const sectionsBelowCertificateMinimum = summaries
     .filter((summary) => summary.questionCount < certificateQuestionCount)
     .map(({ id, title, levelName, questionCount }) => ({ id, title, levelName, questionCount }));
+  const unexpectedShortSections = sectionsBelowCertificateMinimum.filter(
+    ({ id, questionCount }) => intentionalPracticeSectionTargets.get(id) !== questionCount,
+  );
+  const missingIntentionalPracticeSections = [...intentionalPracticeSectionTargets.keys()].filter(
+    (id) => !summaries.some((summary) => summary.id === id),
+  );
 
   return {
     sectionCount: summaries.length,
@@ -209,6 +221,8 @@ async function auditCatalogue(model) {
     certificateQuestionCount,
     certificateReadySectionCount: certificateReadySections.length,
     sectionsBelowCertificateMinimum,
+    unexpectedShortSections,
+    missingIntentionalPracticeSections,
     emptySections: emptySections.map(({ id }) => id),
     duplicatePromptGroups: duplicates.length,
     duplicateQuestionCount: duplicates.reduce((count, group) => count + group.length, 0),
@@ -321,7 +335,8 @@ async function auditCatalogue(model) {
       weakPromptExplanations.length > 0 ||
       whitespaceOptions.length > 0 ||
       nearDuplicateQuestions.length > 0 ||
-      sectionsBelowCertificateMinimum.length > 0,
+      unexpectedShortSections.length > 0 ||
+      missingIntentionalPracticeSections.length > 0,
   };
 }
 

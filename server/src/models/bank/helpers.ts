@@ -593,7 +593,7 @@ export interface SectionDefinition {
   name: string;
   description: string;
   difficulty: Difficulty;
-  /** Optional maximum number of authored questions to include. */
+  /** Target question count; sections without a target default to 500. */
   target?: number;
   build: () => Draft[];
 }

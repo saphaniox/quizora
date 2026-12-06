@@ -184,7 +184,7 @@ test("Core Foundations has complete long-form lessons with realistic study durat
   }
 });
 
-test("secondary, higher-education, professional, and popular courses have expanded lessons", () => {
+test("secondary, higher-education, professional, and fan-favourite courses have expanded lessons", () => {
   const courseIds = [
     "secondary",
     "college",
@@ -194,7 +194,7 @@ test("secondary, higher-education, professional, and popular courses have expand
   const lessons = builtInLearningLessons.filter((lesson) =>
     courseIds.includes(lesson.levelId),
   );
-  assert.equal(lessons.length, 90);
+  assert.equal(lessons.length, 89);
 
   for (const lesson of lessons) {
     const wordCount = lesson.body.trim().split(/\s+/).length;

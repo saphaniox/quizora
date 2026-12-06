@@ -2,8 +2,10 @@ import { findQuiz, PASS_MARK } from "../models/quizModel.server";
 import * as leaderboardModel from "../models/leaderboardModel.server";
 import * as certificateModel from "../models/certificateModel.server";
 import {
+  CERTIFICATE_PASS_MARK,
   certificateTierForQuestionCount,
   isCertificateRunEligible,
+  meetsCertificatePassMark,
 } from "../models/certificateAwards.server";
 import type { AnswerPayload, AnswerResult, Certificate, LeaderboardEntry } from "../types.server";
 
@@ -85,7 +87,7 @@ export function scoreSubmission(payload: AnswerPayload): AnswerResult | null {
   let certificate: Certificate | null = null;
   let certificateMessage: string;
 
-  if (passed && certificateEligible) {
+  if (meetsCertificatePassMark(percentage) && certificateEligible) {
     certificate = certificateModel.issue({
       code: certificateModel.makeCode(quiz.id),
       awardTier: certificateTier ?? "standard",
@@ -110,12 +112,12 @@ export function scoreSubmission(payload: AnswerPayload): AnswerResult | null {
             ? "Diamond"
             : "achievement";
     certificateMessage = `Congratulations! You scored ${percentage}% and earned a ${awardName} certificate in ${quiz.title}.`;
-  } else if (certificateEligible && !passed) {
-    certificateMessage = `You need ${PASS_MARK}% or higher on all ${maxScore} questions to earn this certificate.`;
+  } else if (certificateEligible && !meetsCertificatePassMark(percentage)) {
+    certificateMessage = `You need ${CERTIFICATE_PASS_MARK}% or higher on all ${maxScore} questions to earn this certificate.`;
   } else if (passed) {
-    certificateMessage = `Complete 100 questions with ${PASS_MARK}% or higher for Gold, 200 for Platinum, or all 500 for Diamond.`;
+    certificateMessage = `Complete 100 questions with ${CERTIFICATE_PASS_MARK}% or higher for Gold, 200 for Platinum, or all 500 for Diamond.`;
   } else {
-    certificateMessage = `Gold requires 100 questions, Platinum 200, and Diamond all 500 questions. A score of ${PASS_MARK}% or higher is required.`;
+    certificateMessage = `Gold requires 100 questions, Platinum 200, and Diamond all 500 questions. A score of ${CERTIFICATE_PASS_MARK}% or higher is required.`;
   }
 
   return {

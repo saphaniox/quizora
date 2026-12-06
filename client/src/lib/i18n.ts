@@ -398,7 +398,7 @@ export const uiTranslations: Record<Language, { common: Record<string, string> }
       focusedChallenge: "Focused challenge",
       deepPractice: "Deep practice",
       practiceRound: "Practice round",
-      certificatePath: "500-question certificate path - save and resume - score 80%+",
+      certificatePath: "500-question certificate path - save and resume - score 50%+",
       startPractice: "Start this practice",
       getGooglePlay: "Get the Quitech app on Google Play.",
       addToDevice: "Add Quitech to your device for quick, full-screen access.",
@@ -423,7 +423,7 @@ export const uiTranslations: Record<Language, { common: Record<string, string> }
       focusedChallenge: "Changamoto maalum",
       deepPractice: "Mazoezi ya kina",
       practiceRound: "Zoezi la majaribio",
-      certificatePath: "Njia ya cheti cha maswali 500 - hifadhi na uendelee - alama 80%+",
+      certificatePath: "Njia ya cheti cha maswali 500 - hifadhi na uendelee - alama 50%+",
       startPractice: "Anza mazoezi haya",
       getGooglePlay: "Pata programu ya Quitech kwenye Google Play.",
       addToDevice: "Ongeza Quitech kwenye kifaa chako ili uifikie haraka kwenye skrini nzima.",
@@ -450,7 +450,7 @@ export const uiTranslations: Record<Language, { common: Record<string, string> }
       deepPractice: "Entraînement approfondi",
       practiceRound: "Série d’entraînement",
       certificatePath:
-        "Parcours de certificat de 500 questions - reprendre à tout moment - score de 80 % ou plus",
+        "Parcours de certificat de 500 questions - reprendre à tout moment - score de 50 % ou plus",
       startPractice: "Commencer cet entraînement",
       getGooglePlay: "Téléchargez l’application Quitech sur Google Play.",
       addToDevice: "Ajoutez Quitech à votre appareil pour un accès rapide en plein écran.",
@@ -476,7 +476,7 @@ export const uiTranslations: Record<Language, { common: Record<string, string> }
       deepPractice: "Práctica profunda",
       practiceRound: "Ronda de práctica",
       certificatePath:
-        "Ruta de certificado de 500 preguntas - guarda y continúa - puntuación del 80 % o más",
+        "Ruta de certificado de 500 preguntas - guarda y continúa - puntuación del 50 % o más",
       startPractice: "Empezar esta práctica",
       getGooglePlay: "Obtén la aplicación de Quitech en Google Play.",
       addToDevice: "Añade Quitech a tu dispositivo para acceder rápidamente a pantalla completa.",
@@ -502,7 +502,7 @@ export const uiTranslations: Record<Language, { common: Record<string, string> }
       deepPractice: "Prática aprofundada",
       practiceRound: "Rodada de prática",
       certificatePath:
-        "Trilha de certificado de 500 perguntas - salve e continue - pontuação de 80% ou mais",
+        "Trilha de certificado de 500 perguntas - salve e continue - pontuação de 50% ou mais",
       startPractice: "Começar esta prática",
       getGooglePlay: "Baixe o aplicativo Quitech no Google Play.",
       addToDevice: "Adicione o Quitech ao seu dispositivo para acesso rápido em tela cheia.",
@@ -1956,7 +1956,7 @@ const accountSettingsTranslations: Record<Language, Record<string, string>> = {
     walletLoadingAccount: "Loading account details...",
     walletNoCertificates: "No certificates yet",
     walletFirstCertificateHint:
-      "Complete a full section and score 80% or higher to earn your first one.",
+      "Complete a full section and score 50% or higher to earn your first one.",
     walletBrowseSections: "Browse sections",
     walletCertificateScore: "{{category}} - {{percentage}}% score",
     walletSignOut: "Sign out",
@@ -2274,7 +2274,7 @@ const accountSettingsTranslations: Record<Language, Record<string, string>> = {
     walletLoadingAccount: "Chargement des informations du compte...",
     walletNoCertificates: "Aucun certificat pour le moment",
     walletFirstCertificateHint:
-      "Terminez une section complète avec un score d’au moins 80 % pour obtenir votre premier certificat.",
+      "Terminez une section complète avec un score d’au moins 50 % pour obtenir votre premier certificat.",
     walletBrowseSections: "Parcourir les sections",
     walletCertificateScore: "{{category}} - score de {{percentage}} %",
     walletSignOut: "Se déconnecter",
@@ -2434,7 +2434,7 @@ const accountSettingsTranslations: Record<Language, Record<string, string>> = {
     walletLoadingAccount: "Cargando los datos de la cuenta...",
     walletNoCertificates: "Todavía no tienes certificados",
     walletFirstCertificateHint:
-      "Completa una sección entera y obtén al menos un 80 % para conseguir tu primer certificado.",
+      "Completa una sección entera y obtén al menos un 50 % para conseguir tu primer certificado.",
     walletBrowseSections: "Explorar secciones",
     walletCertificateScore: "{{category}} - puntuación: {{percentage}} %",
     walletSignOut: "Cerrar sesión",
@@ -2590,7 +2590,7 @@ const accountSettingsTranslations: Record<Language, Record<string, string>> = {
     walletLoadingAccount: "Carregando os dados da conta...",
     walletNoCertificates: "Ainda não há certificados",
     walletFirstCertificateHint:
-      "Conclua uma seção inteira e obtenha pelo menos 80% para conquistar seu primeiro certificado.",
+      "Conclua uma seção inteira e obtenha pelo menos 50% para conquistar seu primeiro certificado.",
     walletBrowseSections: "Explorar seções",
     walletCertificateScore: "{{category}} - pontuação: {{percentage}}%",
     walletSignOut: "Sair",

@@ -39,8 +39,8 @@ function LeaderboardPage() {
     queryKey: ["leaderboard", "all", levelId || "any", country?.iso || "any"],
     queryFn: () =>
       getLeaderboard({
-        levelId: levelId || undefined,
-        countryCode: country?.iso,
+        ...(levelId ? { levelId } : {}),
+        ...(country?.iso ? { countryCode: country.iso } : {}),
       }),
   });
 

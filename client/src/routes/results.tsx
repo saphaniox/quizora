@@ -151,14 +151,11 @@ function ResultsPage() {
       attempt.challengeId ? `?challengeId=${attempt.challengeId}` : ""
     }`,
   );
-  const certificateUrl = certificate ? webAppUrl(`/certificate/${certificate.code}`) : shareUrl;
 
   const share = async () => {
     const shareLine = attempt.challengeId
       ? t("resultsShareChallenge", { url: shareUrl })
-      : certificate
-        ? t("resultsShareCertificate", { url: certificateUrl })
-        : t("resultsShareQuiz", { url: shareUrl });
+      : t("resultsShareQuiz", { url: shareUrl });
     const text = `${t("resultsShareIntro", {
       percentage: result.percentage,
       quizTitle: attempt.quizTitle,
@@ -172,13 +169,13 @@ function ResultsPage() {
         await Share.share({
           title: t("resultsShareTitle"),
           text,
-          url: attempt.challengeId ? shareUrl : certificateUrl,
+          url: shareUrl,
         });
       else if (navigator.share)
         await navigator.share({
           title: t("resultsShareTitle"),
           text,
-          url: attempt.challengeId ? shareUrl : certificateUrl,
+          url: shareUrl,
         });
       else {
         await navigator.clipboard.writeText(text);

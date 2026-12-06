@@ -26,12 +26,13 @@ function renderContent(block: string, key: number): ReactNode {
       .split("|")
       .map((cell) => cell.trim()),
   );
+  const headers = tableRows[0] ?? [];
+  const delimiterRow = tableRows[1] ?? [];
   const isTable =
     lines.length >= 2 &&
     lines.every((line) => line.includes("|")) &&
-    tableRows[1].every((cell) => /^:?-{3,}:?$/.test(cell));
+    delimiterRow.every((cell) => /^:?-{3,}:?$/.test(cell));
   if (isTable) {
-    const headers = tableRows[0];
     return (
       <div key={key} className="overflow-x-auto rounded-lg border border-border">
         <table className="min-w-full divide-y divide-border text-left text-sm">
@@ -113,12 +114,15 @@ export function LearningBody({ body }: { body: string }) {
       {blocks.map((block, index) => {
         const heading = block.match(/^(#{2,3})\s+([^\n]+)(?:\n([\s\S]*))?$/);
         if (heading) {
+          const headingLevel = heading[1] ?? "##";
+          const headingText = heading[2] ?? "";
+          const headingBody = heading[3]?.trim();
           const className = "pt-2 text-lg font-semibold text-foreground";
-          const Heading = heading[1].length === 2 ? "h2" : "h3";
+          const Heading = headingLevel.length === 2 ? "h2" : "h3";
           return (
             <Fragment key={index}>
-              <Heading className={className}>{renderInline(heading[2])}</Heading>
-              {heading[3]?.trim() && renderContent(heading[3].trim(), index)}
+              <Heading className={className}>{renderInline(headingText)}</Heading>
+              {headingBody && renderContent(headingBody, index)}
             </Fragment>
           );
         }

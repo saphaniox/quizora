@@ -6,6 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import i18n, { type Language } from "@/lib/i18n";
+import { webAppUrl } from "@/lib/share-links";
 
 type PdfColor = readonly [number, number, number];
 
@@ -309,13 +310,14 @@ async function buildCertificatePdf(
     day: "numeric",
   }).format(new Date(certificate.issuedAt));
   const [logo, watermark] = await Promise.all([logoDataUrl(128), logoDataUrl(512, 0.045)]);
-  const qrCode = isSample
-    ? null
-    : await QRCode.toDataURL(verifyUrl, {
-        errorCorrectionLevel: "H",
-        margin: 1,
-        width: 256,
-      });
+  const qrTarget = isSample
+    ? webAppUrl(`/certificate/${encodeURIComponent(certificate.code)}`)
+    : verifyUrl;
+  const qrCode = await QRCode.toDataURL(qrTarget, {
+    errorCorrectionLevel: "H",
+    margin: 1,
+    width: 256,
+  });
 
   doc.setProperties({
     title: text("certPdfMetadataTitle", { name: certificate.playerName }),
@@ -541,24 +543,21 @@ async function buildCertificatePdf(
     { align: "center" },
   );
 
-  if (qrCode) {
-    const qrSize = 54;
-    const qrX = 680;
-    const qrY = verifyY + 5;
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(qrX - 4, qrY - 3, qrSize + 8, qrSize + 8, 3, 3, "F");
-    doc.addImage(qrCode, "PNG", qrX, qrY, qrSize, qrSize);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
-    doc.setTextColor(slate[0], slate[1], slate[2]);
-    doc.text(text("certPdfScanToVerify"), qrX + qrSize / 2, verifyY + 65, { align: "center" });
-  } else {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(185, 28, 28);
-    doc.text(text("certPdfSampleOnly"), 707, verifyY + 35, { align: "center" });
-    doc.text(text("certPdfNotValid"), 707, verifyY + 48, { align: "center" });
-  }
+  const qrSize = 54;
+  const qrX = 680;
+  const qrY = verifyY + 5;
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(qrX - 4, qrY - 3, qrSize + 8, qrSize + 8, 3, 3, "F");
+  doc.addImage(qrCode, "PNG", qrX, qrY, qrSize, qrSize);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(slate[0], slate[1], slate[2]);
+  doc.text(
+    isSample ? text("certPdfSampleQrCaption") : text("certPdfScanToVerify"),
+    qrX + qrSize / 2,
+    verifyY + 65,
+    { align: "center" },
+  );
 
   const filename = isSample
     ? text("certPdfFilenameSample", { count: certificate.maxScore })
