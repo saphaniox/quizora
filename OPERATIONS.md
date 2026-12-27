@@ -25,11 +25,10 @@ production migrations and confirm the API health endpoint after deployment.
 
 ## Deploying the API with Docker
 
-The API image is built from `server/Dockerfile`. In Dokploy, use the `server` directory
-as the build context and `Dockerfile` as the Dockerfile path. Keep the build context at
-`server` because Docker `COPY` paths are relative to the build context. The image builds
-with Node.js 22, listens on container port `3001`, and includes the migration and
-admin-creation scripts.
+The API image is built from the repository-root `Dockerfile`. In Dokploy, leave the
+build path/context at the repository root and set the Dockerfile path to `Dockerfile`.
+The image builds with Node.js 22, listens on container port `3001`, and includes the
+migration and admin-creation scripts.
 
 Set the API environment variables in Dokploy rather than copying a `.env` file into the
 image. At minimum, configure `DATABASE_URL`, `NODE_ENV=production`, and

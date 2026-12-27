@@ -1,0 +1,15 @@
+.git
+.github
+client
+releases
+samples
+screenshoots
+scripts
+server/.env
+server/.env.*
+server/node_modules
+server/dist
+server/tests
+server/.npm*
+server/bun.lock
+**/npm-debug.log*

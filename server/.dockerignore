@@ -1,9 +1,0 @@
-.env
-.env.*
-node_modules
-dist
-coverage
-tests
-.npm*
-npm-debug.log*
-bun.lock
