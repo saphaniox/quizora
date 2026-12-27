@@ -11,7 +11,7 @@ COPY server/migrations ./migrations
 COPY server/scripts ./scripts
 RUN npm run build
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:22-bookworm-slim AS production
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
