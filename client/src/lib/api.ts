@@ -283,6 +283,16 @@ const API_BASE = "https://api.quitech.online";
 const NATIVE_API_FALLBACK = "https://api.quitech.online";
 const SESSION_TOKEN_KEY = "quitech-session-token";
 
+export class ApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 function usesNativeTokenStorage(): boolean {
   return typeof window !== "undefined" && Capacitor.isNativePlatform();
 }
@@ -359,7 +369,14 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
     try {
       response = await fetch(requestUrl(base, path), requestInit);
       if (response.ok) break;
-      lastError = new Error(`Request failed with status ${response.status}`);
+      let message = `Request failed with status ${response.status}`;
+      try {
+        const body = await response.clone().json() as { error?: string };
+        if (body.error) message = body.error;
+      } catch {
+        // Use the status-based fallback message.
+      }
+      lastError = new ApiRequestError(response.status, message);
     } catch (error) {
       lastError = error;
     }
@@ -374,7 +391,10 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
       const error = (await response.json().catch(() => ({ error: "Request failed" }))) as {
         error?: string;
       };
-      throw new Error(error.error || `Request failed with status ${response.status}`);
+      throw new ApiRequestError(
+        response.status,
+        error.error || `Request failed with status ${response.status}`,
+      );
     }
     throw lastError;
   }

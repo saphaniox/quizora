@@ -101,6 +101,12 @@ pool.query = async (sql, values) => {
   if (sql.startsWith("UPDATE users SET last_seen_at = NOW()")) {
     return { rows: [] };
   }
+  if (sql.startsWith("UPDATE sessions")) {
+    return { rows: [] };
+  }
+  if (sql.startsWith("WITH touched_session AS")) {
+    return { rowCount: sessions.has(values[0]) ? 1 : 0, rows: [] };
+  }
   if (sql.startsWith("UPDATE users SET preferred_language")) {
     const [tokenHash, language] = values;
     const userId = sessions.get(tokenHash);

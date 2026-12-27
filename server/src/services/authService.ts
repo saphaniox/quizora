@@ -10,7 +10,11 @@ import { pool } from "../db.js";
 import type { Language } from "../language.js";
 
 const scrypt = promisify(scryptCallback);
-const SESSION_DAYS = 30;
+const configuredSessionDays = Number.parseInt(process.env["SESSION_DAYS"] ?? "365", 10);
+const SESSION_DAYS =
+  Number.isFinite(configuredSessionDays) && configuredSessionDays > 0
+    ? Math.min(configuredSessionDays, 3650)
+    : 365;
 
 export type UserRole = "user" | "admin";
 export type User = {
@@ -160,6 +164,13 @@ async function createSession(
 
 export async function getUser(token: string | undefined): Promise<User | null> {
   if (!token) return null;
+  await pool.query(
+    `UPDATE sessions
+     SET expires_at = NOW() + ($2 * INTERVAL '1 day'),
+         last_seen_at = NOW()
+     WHERE token_hash = $1 AND expires_at > NOW()`,
+    [hashToken(token), SESSION_DAYS],
+  );
   const result = await pool.query<UserRow>(
     "SELECT u.id, u.email, u.phone_e164, u.display_name, u.preferred_language, u.role, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
     [hashToken(token)],
@@ -173,7 +184,11 @@ export async function touchSession(token: string | undefined): Promise<boolean> 
   const result = await pool.query(
     `WITH touched_session AS (
        UPDATE sessions
-       SET last_seen_at = NOW()
+       SET last_seen_at = NOW(),
+           expires_at = GREATEST(
+             expires_at,
+             NOW() + ($2 * INTERVAL '1 day')
+           )
        WHERE token_hash = $1 AND expires_at > NOW()
        RETURNING user_id, last_seen_at
      )
@@ -184,7 +199,7 @@ export async function touchSession(token: string | undefined): Promise<boolean> 
      )
      FROM touched_session
      WHERE u.id = touched_session.user_id`,
-    [hashToken(token)],
+    [hashToken(token), SESSION_DAYS],
   );
   return result.rowCount === 1;
 }

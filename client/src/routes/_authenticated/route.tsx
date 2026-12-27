@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { getCurrentUser, updatePresence } from "@/lib/api";
+import { ApiRequestError, getCurrentUser, updatePresence } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -13,10 +13,10 @@ export const Route = createFileRoute("/_authenticated")({
       return { user };
     } catch (error) {
       if (error instanceof Response) throw error;
-      throw redirect({
-        to: "/auth",
-        search: { next: location.pathname, accountApi: "offline" } as never,
-      });
+      if (error instanceof ApiRequestError && error.status === 401) {
+        throw redirect({ to: "/auth", search: { next: location.pathname } as never });
+      }
+      throw error;
     }
   },
   component: AuthenticatedLayout,

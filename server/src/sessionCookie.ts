@@ -3,6 +3,12 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 export const sessionCookieName = "quitech_session";
 
 const isProduction = process.env["NODE_ENV"] === "production";
+const configuredSessionDays = Number.parseInt(process.env["SESSION_DAYS"] ?? "365", 10);
+const SESSION_DAYS =
+  Number.isFinite(configuredSessionDays) && configuredSessionDays > 0
+    ? Math.min(configuredSessionDays, 3650)
+    : 365;
+const sessionMaxAge = SESSION_DAYS * 24 * 60 * 60;
 const cookieDomain = process.env["SESSION_COOKIE_DOMAIN"]?.trim();
 const configuredSameSite = process.env["SESSION_COOKIE_SAMESITE"]?.trim().toLowerCase();
 const sameSite =
@@ -17,7 +23,7 @@ const sameSite =
           : "Lax";
 const domainPart = cookieDomain ? `Domain=${cookieDomain}; ` : "";
 const secureCookiePart = isProduction || sameSite.toLowerCase() === "none" ? "Secure; " : "";
-const cookieOptions = `Path=/; ${domainPart}HttpOnly; SameSite=${sameSite}; ${secureCookiePart}Max-Age=2592000`;
+const cookieOptions = `Path=/; ${domainPart}HttpOnly; SameSite=${sameSite}; ${secureCookiePart}Max-Age=${sessionMaxAge}`;
 const expiredCookieOptions = `Path=/; ${domainPart}HttpOnly; SameSite=${sameSite}; ${secureCookiePart}Max-Age=0`;
 
 export function setSessionCookie(reply: FastifyReply, token: string): void {
