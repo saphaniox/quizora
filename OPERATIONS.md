@@ -2,13 +2,46 @@
 
 ## Deploying database changes
 
-Run migrations before starting an API release:
+The Docker API image runs `npm run migrate` before starting the server. Migrations are
+tracked in `quitech_schema_migrations`, serialized with a PostgreSQL advisory lock, and
+applied one at a time in transactions. If a migration fails, the container exits
+instead of starting against a partially updated schema.
+
+Add new schema changes as a new, sequentially named SQL file in `server/migrations`.
+Do not edit a migration that has already been applied; the runner checks migration
+checksums and will stop with an error if an applied file changes. The legacy migration
+files are idempotent, so an existing database without the tracking table can be
+registered safely on its first container startup.
+
+For non-Docker deployments, run migrations before starting the API:
 
 ```powershell
 npm --prefix server run migrate
 ```
 
-Migrations are ordered SQL files in `server/migrations`. Take a database backup before production migrations and confirm the API health endpoint after deployment.
+Migrations do not create the PostgreSQL service/database itself; create that in Dokploy
+first and provide its connection URL to the API. Take a database backup before
+production migrations and confirm the API health endpoint after deployment.
+
+## Deploying the API with Docker
+
+The API image is built from `server/Dockerfile`. In Dokploy, use the `server` directory
+as the build context and `Dockerfile` as the Dockerfile path. Keep the build context at
+`server` because Docker `COPY` paths are relative to the build context. The image builds
+with Node.js 22, listens on container port `3001`, and includes the migration and
+admin-creation scripts.
+
+Set the API environment variables in Dokploy rather than copying a `.env` file into the
+image. At minimum, configure `DATABASE_URL`, `NODE_ENV=production`, and
+`CLIENT_ORIGIN`; keep PostgreSQL on its private network and use its internal hostname
+and port `5432` in `DATABASE_URL`. Set `PGSSL=true` only if the database requires TLS.
+Configure any Google sign-in, email, or push-notification variables separately as
+needed; see `server/.env.example`.
+
+After the database is available, deploy the API; its container applies pending
+migrations before the server starts. Route the public API domain to container port
+`3001` and use `/health` as the health-check path. Never include production secrets in
+the Docker build context or image.
 
 ## Learning content
 
