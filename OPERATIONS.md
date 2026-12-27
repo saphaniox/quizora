@@ -34,8 +34,11 @@ Set the API environment variables in Dokploy rather than copying a `.env` file i
 image. At minimum, configure `DATABASE_URL`, `NODE_ENV=production`, and
 `CLIENT_ORIGIN`; keep PostgreSQL on its private network and use its internal hostname
 and port `5432` in `DATABASE_URL`. Set `PGSSL=true` only if the database requires TLS.
-Configure any Google sign-in, email, or push-notification variables separately as
-needed; see `server/.env.example`.
+For push notifications, set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and
+`FIREBASE_PRIVATE_KEY` from the Firebase service account as separate Dokploy variables.
+The private key can use PEM newlines or literal `\n` sequences. The legacy
+`FIREBASE_SERVICE_ACCOUNT_JSON` variable remains supported as an alternative. Configure
+any Google sign-in or email variables separately as needed; see `server/.env.example`.
 
 After the database is available, deploy the API; its container applies pending
 migrations before the server starts. Route the public API domain to container port

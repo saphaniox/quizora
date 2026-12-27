@@ -9,6 +9,13 @@ type ServiceAccountConfig = {
   private_key: string;
 };
 
+type ServiceAccountResult = {
+  configured: boolean;
+  account: ServiceAccountConfig | null;
+  projectId: string | null;
+  error: string | null;
+};
+
 export interface FirebaseAdminStatus {
   configured: boolean;
   verified: boolean | null;
@@ -28,12 +35,63 @@ type PushJob = {
 
 let workerTimer: NodeJS.Timeout | null = null;
 
-function firebaseApp(): App | null {
-  const value = process.env["FIREBASE_SERVICE_ACCOUNT_JSON"];
-  if (!value) return null;
-  if (getApps()[0]) return getApps()[0]!;
+function serviceAccountFromEnvironment(): ServiceAccountResult {
+  const projectId = process.env["FIREBASE_PROJECT_ID"]?.trim() ?? "";
+  const clientEmail = process.env["FIREBASE_CLIENT_EMAIL"]?.trim() ?? "";
+  const privateKey = process.env["FIREBASE_PRIVATE_KEY"]?.trim() ?? "";
+  const hasIndividualCredentials = Boolean(
+    projectId || clientEmail || privateKey,
+  );
 
-  const parsed: unknown = JSON.parse(value);
+  if (hasIndividualCredentials) {
+    const missing = [
+      !projectId ? "FIREBASE_PROJECT_ID" : null,
+      !clientEmail ? "FIREBASE_CLIENT_EMAIL" : null,
+      !privateKey ? "FIREBASE_PRIVATE_KEY" : null,
+    ].filter(Boolean);
+    if (missing.length > 0) {
+      return {
+        configured: true,
+        account: null,
+        projectId: projectId || null,
+        error: `Missing Firebase service-account variables: ${missing.join(", ")}.`,
+      };
+    }
+    return {
+      configured: true,
+      account: {
+        project_id: projectId,
+        client_email: clientEmail,
+        private_key: privateKey.replace(/\\n/g, "\n"),
+      },
+      projectId,
+      error: null,
+    };
+  }
+
+  const value = process.env["FIREBASE_SERVICE_ACCOUNT_JSON"]?.trim();
+  if (!value) {
+    return {
+      configured: false,
+      account: null,
+      projectId: null,
+      error:
+        "Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.",
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return {
+      configured: true,
+      account: null,
+      projectId: null,
+      error: "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.",
+    };
+  }
+
   if (
     !parsed ||
     typeof parsed !== "object" ||
@@ -42,18 +100,42 @@ function firebaseApp(): App | null {
     !("private_key" in parsed) ||
     typeof parsed.project_id !== "string" ||
     typeof parsed.client_email !== "string" ||
-    typeof parsed.private_key !== "string"
+    typeof parsed.private_key !== "string" ||
+    !parsed.project_id.trim() ||
+    !parsed.client_email.trim() ||
+    !parsed.private_key.trim()
   ) {
-    throw new Error(
-      "Firebase service account JSON must include project_id, client_email, and private_key.",
-    );
+    return {
+      configured: true,
+      account: null,
+      projectId: null,
+      error:
+        "Firebase service account must include project_id, client_email, and private_key.",
+    };
   }
-  const serviceAccount: ServiceAccountConfig = {
-    project_id: parsed.project_id,
-    client_email: parsed.client_email,
-    private_key: parsed.private_key,
+
+  return {
+    configured: true,
+    account: {
+      project_id: parsed.project_id.trim(),
+      client_email: parsed.client_email.trim(),
+      private_key: parsed.private_key.replace(/\\n/g, "\n"),
+    },
+    projectId: parsed.project_id.trim(),
+    error: null,
   };
-  serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
+}
+
+function firebaseApp(): App | null {
+  const result = serviceAccountFromEnvironment();
+  if (!result.account) {
+    if (result.configured)
+      throw new Error(result.error ?? "Firebase credentials are invalid.");
+    return null;
+  }
+  if (getApps()[0]) return getApps()[0]!;
+
+  const serviceAccount = result.account;
   return initializeApp({
     credential: cert({
       projectId: serviceAccount.project_id,
@@ -64,47 +146,21 @@ function firebaseApp(): App | null {
 }
 
 export async function verifyFirebaseAdmin(): Promise<FirebaseAdminStatus> {
-  const value = process.env["FIREBASE_SERVICE_ACCOUNT_JSON"];
-  if (!value?.trim()) {
+  const result = serviceAccountFromEnvironment();
+  if (!result.configured) {
     return {
       configured: false,
       verified: null,
       projectId: null,
-      error: "FIREBASE_SERVICE_ACCOUNT_JSON is not set.",
+      error: result.error,
     };
   }
-
-  let projectId: string | null = null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      !("project_id" in parsed) ||
-      !("client_email" in parsed) ||
-      !("private_key" in parsed) ||
-      typeof parsed.project_id !== "string" ||
-      typeof parsed.client_email !== "string" ||
-      typeof parsed.private_key !== "string" ||
-      !parsed.project_id.trim() ||
-      !parsed.client_email.trim() ||
-      !parsed.private_key.trim()
-    ) {
-      return {
-        configured: true,
-        verified: false,
-        projectId: null,
-        error:
-          "Service account JSON is missing project_id, client_email, or private_key.",
-      };
-    }
-    projectId = parsed.project_id;
-  } catch {
+  if (!result.account) {
     return {
       configured: true,
       verified: false,
-      projectId: null,
-      error: "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.",
+      projectId: result.projectId,
+      error: result.error,
     };
   }
 
@@ -115,18 +171,25 @@ export async function verifyFirebaseAdmin(): Promise<FirebaseAdminStatus> {
       return {
         configured: true,
         verified: false,
-        projectId,
+        projectId: result.projectId,
         error: "Firebase Admin did not return an access token.",
       };
     }
-    return { configured: true, verified: true, projectId, error: null };
+    return {
+      configured: true,
+      verified: true,
+      projectId: result.projectId,
+      error: null,
+    };
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Firebase credential verification failed.";
+      error instanceof Error
+        ? error.message
+        : "Firebase credential verification failed.";
     return {
       configured: true,
       verified: false,
-      projectId,
+      projectId: result.projectId,
       error: message
         .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[redacted email]")
         .replace(/ya29\.[\w-]+/g, "[redacted token]")
