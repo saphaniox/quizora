@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { PushNotifications } from "@capacitor/push-notifications";
 import {
   AdMob,
@@ -9,6 +10,9 @@ import {
   MaxAdContentRating,
 } from "@capacitor-community/admob";
 import {
+  acknowledgePushNotifications,
+  getCurrentUser,
+  getPendingPushNotifications,
   getPushNotificationPreference,
   registerPushDevice,
   savePushDevicePreference,
@@ -39,6 +43,7 @@ export type NativeBannerPlacement = "home" | "leaderboard" | "history";
 let pushListenersReady = false;
 let pushActionListenerReady = false;
 let pushInitialization: Promise<boolean> | null = null;
+let pushInboxSync: Promise<void> | null = null;
 let resolvePushRegistration: (() => void) | null = null;
 let rejectPushRegistration: ((error: unknown) => void) | null = null;
 let adsReady = false;
@@ -158,10 +163,101 @@ export async function syncPushNotifications(): Promise<void> {
       await registerPushDevice(token, platform);
     }
     const { enabled } = await getPushNotificationPreference();
-    if (enabled) await enablePushNotifications(true);
+    if (enabled) {
+      await enablePushNotifications(true);
+      await syncPendingPushNotifications();
+    }
   } catch (error) {
     console.warn("Could not load push notification preference", error);
   }
+}
+
+export function syncPendingPushNotifications(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  if (pushInboxSync) return pushInboxSync;
+  pushInboxSync = syncPendingPushInbox().finally(() => {
+    pushInboxSync = null;
+  });
+  return pushInboxSync;
+}
+
+async function syncPendingPushInbox(): Promise<void> {
+  const token = getRegisteredPushDeviceToken();
+  if (!token) return;
+  const { user } = await getCurrentUser();
+  if (!user) return;
+  const { notifications } = await getPendingPushNotifications(token);
+  if (notifications.length === 0) return;
+  await displayPushNotifications(notifications, token, true);
+}
+
+async function displayPushNotifications(
+  notifications: Array<{
+    id: string;
+    title: string;
+    body: string;
+    url: string | null;
+    type: string;
+  }>,
+  token: string,
+  replaceDelivered = false,
+): Promise<void> {
+  let permission = await LocalNotifications.checkPermissions();
+  if (permission.display === "prompt" || permission.display === "prompt-with-rationale") {
+    permission = await LocalNotifications.requestPermissions();
+  }
+  if (permission.display !== "granted") {
+    throw new Error("Notification permission is required to deliver missed notifications.");
+  }
+
+  const maxScheduled = Capacitor.getPlatform() === "ios" ? 64 : 100;
+  const toSchedule = notifications.slice(0, maxScheduled);
+  const usedIds = new Set<number>();
+  const scheduledAt = Date.now() + 1_000;
+  const localNotifications = toSchedule.map((notification, index) => {
+    let id = localNotificationId(notification.id);
+    while (usedIds.has(id)) id = id === 2_147_483_647 ? 1 : id + 1;
+    usedIds.add(id);
+    return {
+      id,
+      title: notification.title,
+      body: notification.body,
+      channelId: "quitech_updates",
+      schedule: { at: new Date(scheduledAt + index * 500) },
+      extra: {
+        notificationId: notification.id,
+        url: notification.url,
+        type: notification.type,
+      },
+    };
+  });
+
+  if (replaceDelivered) {
+    await PushNotifications.removeAllDeliveredNotifications();
+  }
+  await LocalNotifications.schedule({ notifications: localNotifications });
+  await acknowledgePushNotifications(
+    token,
+    toSchedule.map((notification) => notification.id),
+  );
+  if (notifications.length > toSchedule.length || notifications.length === 100) {
+    globalThis.setTimeout(
+      () => {
+        void syncPendingPushNotifications().catch((error: unknown) =>
+          console.warn("Could not continue push notification backlog sync", error),
+        );
+      },
+      toSchedule.length * 500 + 5_000,
+    );
+  }
+}
+
+function localNotificationId(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (Math.imul(hash, 31) + value.charCodeAt(index)) >>> 0;
+  }
+  return (hash % 2_147_483_646) + 1;
 }
 
 export async function initializeNativePushNotifications(): Promise<void> {
@@ -206,9 +302,29 @@ export function initializePushNotificationActions(): void {
     ) {
       window.dispatchEvent(new CustomEvent("quitech:push-navigation", { detail: url }));
     }
+    const notificationId = notification.data?.["id"];
+    const token = getRegisteredPushDeviceToken();
+    if (typeof notificationId === "string" && token) {
+      void acknowledgePushNotifications(token, [notificationId]).catch((error: unknown) =>
+        console.warn("Could not acknowledge opened push notification", error),
+      );
+    }
   }).catch((error: unknown) => {
     pushActionListenerReady = false;
     console.warn("Could not listen for push notification actions", error);
+  });
+  void LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
+    const url = notification.extra?.["url"];
+    if (
+      typeof url === "string" &&
+      url.startsWith("/") &&
+      !url.startsWith("//") &&
+      !url.includes("\\")
+    ) {
+      window.dispatchEvent(new CustomEvent("quitech:push-navigation", { detail: url }));
+    }
+  }).catch((error: unknown) => {
+    console.warn("Could not listen for local notification actions", error);
   });
 }
 
@@ -233,6 +349,31 @@ async function initializePushNotifications(requestPermission: boolean): Promise<
     await PushNotifications.addListener("registrationError", (error) => {
       console.warn("Push registration failed", error);
       rejectPushRegistration?.(new Error(error.error));
+    });
+    await PushNotifications.addListener("pushNotificationReceived", ({ data, title, body }) => {
+      const notificationId = data?.["id"];
+      const token = getRegisteredPushDeviceToken();
+      if (typeof notificationId !== "string" || !token) return;
+      if (Capacitor.getPlatform() === "ios") {
+        void acknowledgePushNotifications(token, [notificationId]).catch((error: unknown) =>
+          console.warn("Could not acknowledge received push notification", error),
+        );
+        return;
+      }
+      void displayPushNotifications(
+        [
+          {
+            id: notificationId,
+            title: title ?? "Quitech",
+            body: body ?? "",
+            url: typeof data["url"] === "string" ? data["url"] : null,
+            type: typeof data["type"] === "string" ? data["type"] : "general",
+          },
+        ],
+        token,
+      ).catch((error: unknown) =>
+        console.warn("Could not display received push notification", error),
+      );
     });
     pushListenersReady = true;
   }

@@ -105,7 +105,10 @@ const routes: FastifyPluginAsync = async (app) => {
   app.put("/email-preferences", authController.savePublicEmailPreferences);
   app.get("/admin/system", authController.getAdminSystemMetrics);
   app.get("/admin/integrations", authController.getAdminIntegrationStatus);
-  app.put("/admin/integrations/email-provider", authController.saveAdminEmailProvider);
+  app.put(
+    "/admin/integrations/email-provider",
+    authController.saveAdminEmailProvider,
+  );
   app.get("/admin/analytics", authController.getAdminAnalytics);
   app.patch("/auth/me", authController.updateMe);
   app.post("/auth/me/password", authController.changePassword);
@@ -135,6 +138,11 @@ const routes: FastifyPluginAsync = async (app) => {
   );
   app.get("/auth/me/push-device", authController.getPushPreference);
   app.patch("/auth/me/push-device", authController.savePushPreference);
+  app.post("/auth/me/push-inbox", authController.getPushInbox);
+  app.post(
+    "/auth/me/push-inbox/ack",
+    authController.acknowledgePushInboxNotifications,
+  );
   app.post("/admin/notifications", authController.sendAdminPushNotification);
   app.post("/admin/emails", authController.sendAdminEmail);
   app.post("/admin/emails/test", authController.sendAdminTestEmail);

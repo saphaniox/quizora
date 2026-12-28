@@ -33,6 +33,15 @@ type PushJob = {
   attempts: number;
 };
 
+export type PushInboxNotification = {
+  id: string;
+  title: string;
+  body: string;
+  url: string | null;
+  type: string;
+  createdAt: Date;
+};
+
 let workerTimer: NodeJS.Timeout | null = null;
 
 function serviceAccountFromEnvironment(): ServiceAccountResult {
@@ -213,14 +222,25 @@ export async function sendPushNotification(input: {
   const app = firebaseApp();
   if (!app) return { recipients: 0, sent: 0, failed: 0, configured: false };
 
-  const result = await pool.query<{ token: string }>(
-    `SELECT devices.token FROM push_devices devices
+  const result = await pool.query<{ token: string; userId: string | null }>(
+    `SELECT devices.token, devices.user_id AS "userId" FROM push_devices devices
      LEFT JOIN users ON users.id = devices.user_id
      WHERE devices.enabled = TRUE
        AND (devices.user_id IS NULL OR users.push_notifications_enabled = TRUE)
      ORDER BY devices.updated_at DESC`,
   );
-  return sendToTokens(app, result.rows.map((row) => row.token), input);
+  const notificationId = randomUUID();
+  await storePushInbox(
+    notificationId,
+    result.rows.flatMap((row) => (row.userId ? [row.userId] : [])),
+    input,
+  );
+  return sendToTokens(
+    app,
+    result.rows.map((row) => row.token),
+    input,
+    notificationId,
+  );
 }
 
 export async function sendUserPushNotification(
@@ -231,10 +251,12 @@ export async function sendUserPushNotification(
     url?: string | undefined;
     type?: string | undefined;
   },
+  notificationId: string = randomUUID(),
 ): Promise<void> {
   const app = firebaseApp();
   if (!app) return;
 
+  await storePushInbox(notificationId, [userId], input);
   const result = await pool.query<{ token: string }>(
     `SELECT devices.token FROM push_devices devices
      JOIN users ON users.id = devices.user_id
@@ -243,7 +265,87 @@ export async function sendUserPushNotification(
      ORDER BY devices.updated_at DESC`,
     [userId],
   );
-  await sendToTokens(app, result.rows.map((row) => row.token), input);
+  await sendToTokens(
+    app,
+    result.rows.map((row) => row.token),
+    input,
+    notificationId,
+  );
+}
+
+async function storePushInbox(
+  notificationId: string,
+  userIds: string[],
+  input: {
+    title: string;
+    body: string;
+    url?: string | undefined;
+    type?: string | undefined;
+  },
+): Promise<void> {
+  if (userIds.length === 0) return;
+  await pool.query(
+    `INSERT INTO push_inbox (id, user_id, title, body, url, type)
+     SELECT $1, recipients.user_id, $3, $4, $5, $6
+     FROM (SELECT DISTINCT unnest($2::uuid[]) AS user_id) recipients
+     ON CONFLICT (id, user_id) DO UPDATE
+       SET title = EXCLUDED.title,
+           body = EXCLUDED.body,
+           url = EXCLUDED.url,
+           type = EXCLUDED.type`,
+    [
+      notificationId,
+      userIds,
+      input.title,
+      input.body,
+      input.url ?? null,
+      input.type ?? "general",
+    ],
+  );
+}
+
+export async function getPendingPushInbox(
+  userId: string,
+  deviceToken: string,
+  limit = 100,
+): Promise<PushInboxNotification[]> {
+  const result = await pool.query<PushInboxNotification>(
+    `SELECT inbox.id, inbox.title, inbox.body, inbox.url, inbox.type,
+            inbox.created_at AS "createdAt"
+     FROM push_inbox inbox
+     JOIN users ON users.id = inbox.user_id
+     JOIN push_devices device
+       ON device.user_id = users.id AND device.token = $2 AND device.enabled = TRUE
+     LEFT JOIN push_inbox_deliveries delivery
+       ON delivery.notification_id = inbox.id
+      AND delivery.user_id = inbox.user_id
+      AND delivery.device_token = device.token
+     WHERE inbox.user_id = $1
+       AND users.push_notifications_enabled = TRUE
+       AND delivery.notification_id IS NULL
+     ORDER BY inbox.created_at, inbox.id
+     LIMIT $3`,
+    [userId, deviceToken, Math.min(Math.max(limit, 1), 100)],
+  );
+  return result.rows;
+}
+
+export async function acknowledgePushInbox(
+  userId: string,
+  deviceToken: string,
+  notificationIds: string[],
+): Promise<void> {
+  if (notificationIds.length === 0) return;
+  await pool.query(
+    `INSERT INTO push_inbox_deliveries (notification_id, user_id, device_token)
+     SELECT inbox.id, inbox.user_id, device.token
+     FROM push_inbox inbox
+     JOIN push_devices device
+       ON device.user_id = inbox.user_id AND device.token = $2
+     WHERE inbox.user_id = $1 AND inbox.id = ANY($3::uuid[])
+     ON CONFLICT DO NOTHING`,
+    [userId, deviceToken, notificationIds],
+  );
 }
 
 export async function schedulePushNotification(input: {
@@ -293,7 +395,9 @@ export async function cancelPushNotification(dedupeKey: string): Promise<void> {
   );
 }
 
-export async function cancelUserPushNotifications(userId: string): Promise<void> {
+export async function cancelUserPushNotifications(
+  userId: string,
+): Promise<void> {
   await pool.query(
     `UPDATE push_jobs SET status = 'cancelled', updated_at = NOW()
      WHERE user_id = $1 AND status IN ('pending', 'processing')`,
@@ -339,8 +443,16 @@ async function finishPushJob(
          last_error = $4,
          updated_at = NOW()
      WHERE id = $1`,
-    [id, status, Math.min(60, 2 ** Math.max(attempts, 1)),
-      error instanceof Error ? error.message.slice(0, 1000) : error ? String(error).slice(0, 1000) : null],
+    [
+      id,
+      status,
+      Math.min(60, 2 ** Math.max(attempts, 1)),
+      error instanceof Error
+        ? error.message.slice(0, 1000)
+        : error
+          ? String(error).slice(0, 1000)
+          : null,
+    ],
   );
 }
 
@@ -349,12 +461,16 @@ export async function processPushQueue(limit = 20): Promise<void> {
   const jobs = await claimDuePushJobs(limit);
   for (const job of jobs) {
     try {
-      await sendUserPushNotification(job.userId, {
-        title: job.title,
-        body: job.body,
-        url: job.url ?? undefined,
-        type: job.type,
-      });
+      await sendUserPushNotification(
+        job.userId,
+        {
+          title: job.title,
+          body: job.body,
+          url: job.url ?? undefined,
+          type: job.type,
+        },
+        job.id,
+      );
       await finishPushJob(job.id, job.attempts);
     } catch (error) {
       await finishPushJob(job.id, job.attempts, error);
@@ -389,7 +505,13 @@ async function sendToTokens(
     url?: string | undefined;
     type?: string | undefined;
   },
-): Promise<{ recipients: number; sent: number; failed: number; configured: true }> {
+  notificationId: string,
+): Promise<{
+  recipients: number;
+  sent: number;
+  failed: number;
+  configured: true;
+}> {
   let sent = 0;
   let failed = 0;
   const invalidTokens: string[] = [];
@@ -402,10 +524,11 @@ async function sendToTokens(
       data:
         input.url || input.type
           ? {
+              id: notificationId,
               ...(input.url ? { url: input.url } : {}),
               ...(input.type ? { type: input.type } : {}),
             }
-          : undefined,
+          : { id: notificationId },
       android: {
         priority: "high",
         notification: { channelId: "quitech_updates" },

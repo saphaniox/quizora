@@ -39,6 +39,14 @@ export interface HealthStatus {
   status: string;
   service: string;
 }
+export interface PushInboxNotification {
+  id: string;
+  title: string;
+  body: string;
+  url: string | null;
+  type: string;
+  createdAt: string;
+}
 export interface AdminSystemMetrics {
   collectedAt: string;
   host: {
@@ -371,7 +379,7 @@ async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
       if (response.ok) break;
       let message = `Request failed with status ${response.status}`;
       try {
-        const body = await response.clone().json() as { error?: string };
+        const body = (await response.clone().json()) as { error?: string };
         if (body.error) message = body.error;
       } catch {
         // Use the status-based fallback message.
@@ -704,6 +712,22 @@ export async function getPushNotificationPreference(): Promise<{
   enabled: boolean;
 }> {
   return fetchJson<{ enabled: boolean }>("/auth/me/push-device");
+}
+
+export async function getPendingPushNotifications(
+  token: string,
+): Promise<{ notifications: PushInboxNotification[] }> {
+  return fetchJson<{ notifications: PushInboxNotification[] }>("/auth/me/push-inbox", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
+export async function acknowledgePushNotifications(token: string, ids: string[]): Promise<void> {
+  await fetchJson<{ ok: true }>("/auth/me/push-inbox/ack", {
+    method: "POST",
+    body: JSON.stringify({ token, ids }),
+  });
 }
 
 export async function savePushNotificationPreference(

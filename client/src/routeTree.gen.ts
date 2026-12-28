@@ -82,6 +82,7 @@ import { Route as ApiAuthMeLearningSettingsRouteImport } from './routes/api/auth
 import { Route as ApiAuthMePasswordRouteImport } from './routes/api/auth/me/password'
 import { Route as ApiAuthMeProgressRouteImport } from './routes/api/auth/me/progress'
 import { Route as ApiAuthMePushDeviceRouteImport } from './routes/api/auth/me/push-device'
+import { Route as ApiAuthMePushInboxRouteImport } from './routes/api/auth/me/push-inbox'
 import { Route as ApiAdminCatalogueSectionIdPublishRouteImport } from './routes/api/admin/catalogue.$sectionId.publish'
 import { Route as ApiAdminLearningSlugPublishRouteImport } from './routes/api/admin/learning.$slug.publish'
 import { Route as ApiAdminUsersUserIdResetPasswordRouteImport } from './routes/api/admin/users.$userId.reset-password'
@@ -89,6 +90,7 @@ import { Route as ApiAdminUsersUserIdRoleRouteImport } from './routes/api/admin/
 import { Route as ApiAuthMeLeaderboardQuizIdRouteImport } from './routes/api/auth/me/leaderboard.$quizId'
 import { Route as ApiAuthMeLearningProgressSlugRouteImport } from './routes/api/auth/me/learning-progress.$slug'
 import { Route as ApiAuthMeProgressQuizIdRouteImport } from './routes/api/auth/me/progress.$quizId'
+import { Route as ApiAuthMePushInboxAckRouteImport } from './routes/api/auth/me/push-inbox.ack'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -461,6 +463,11 @@ const ApiAuthMePushDeviceRoute = ApiAuthMePushDeviceRouteImport.update({
   path: '/push-device',
   getParentRoute: () => ApiAuthMeRoute,
 } as any)
+const ApiAuthMePushInboxRoute = ApiAuthMePushInboxRouteImport.update({
+  id: '/push-inbox',
+  path: '/push-inbox',
+  getParentRoute: () => ApiAuthMeRoute,
+} as any)
 const ApiAdminCatalogueSectionIdPublishRoute =
   ApiAdminCatalogueSectionIdPublishRouteImport.update({
     id: '/publish',
@@ -500,6 +507,11 @@ const ApiAuthMeProgressQuizIdRoute = ApiAuthMeProgressQuizIdRouteImport.update({
   id: '/$quizId',
   path: '/$quizId',
   getParentRoute: () => ApiAuthMeProgressRoute,
+} as any)
+const ApiAuthMePushInboxAckRoute = ApiAuthMePushInboxAckRouteImport.update({
+  id: '/ack',
+  path: '/ack',
+  getParentRoute: () => ApiAuthMePushInboxRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -575,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
+  '/api/auth/me/push-inbox': typeof ApiAuthMePushInboxRouteWithChildren
   '/api/admin/catalogue/$sectionId/publish': typeof ApiAdminCatalogueSectionIdPublishRoute
   '/api/admin/learning/$slug/publish': typeof ApiAdminLearningSlugPublishRoute
   '/api/admin/users/$userId/reset-password': typeof ApiAdminUsersUserIdResetPasswordRoute
@@ -582,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/me/leaderboard/$quizId': typeof ApiAuthMeLeaderboardQuizIdRoute
   '/api/auth/me/learning-progress/$slug': typeof ApiAuthMeLearningProgressSlugRoute
   '/api/auth/me/progress/$quizId': typeof ApiAuthMeProgressQuizIdRoute
+  '/api/auth/me/push-inbox/ack': typeof ApiAuthMePushInboxAckRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -655,6 +669,7 @@ export interface FileRoutesByTo {
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
+  '/api/auth/me/push-inbox': typeof ApiAuthMePushInboxRouteWithChildren
   '/api/admin/catalogue/$sectionId/publish': typeof ApiAdminCatalogueSectionIdPublishRoute
   '/api/admin/learning/$slug/publish': typeof ApiAdminLearningSlugPublishRoute
   '/api/admin/users/$userId/reset-password': typeof ApiAdminUsersUserIdResetPasswordRoute
@@ -662,6 +677,7 @@ export interface FileRoutesByTo {
   '/api/auth/me/leaderboard/$quizId': typeof ApiAuthMeLeaderboardQuizIdRoute
   '/api/auth/me/learning-progress/$slug': typeof ApiAuthMeLearningProgressSlugRoute
   '/api/auth/me/progress/$quizId': typeof ApiAuthMeProgressQuizIdRoute
+  '/api/auth/me/push-inbox/ack': typeof ApiAuthMePushInboxAckRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -738,6 +754,7 @@ export interface FileRoutesById {
   '/api/auth/me/password': typeof ApiAuthMePasswordRoute
   '/api/auth/me/progress': typeof ApiAuthMeProgressRouteWithChildren
   '/api/auth/me/push-device': typeof ApiAuthMePushDeviceRoute
+  '/api/auth/me/push-inbox': typeof ApiAuthMePushInboxRouteWithChildren
   '/api/admin/catalogue/$sectionId/publish': typeof ApiAdminCatalogueSectionIdPublishRoute
   '/api/admin/learning/$slug/publish': typeof ApiAdminLearningSlugPublishRoute
   '/api/admin/users/$userId/reset-password': typeof ApiAdminUsersUserIdResetPasswordRoute
@@ -745,6 +762,7 @@ export interface FileRoutesById {
   '/api/auth/me/leaderboard/$quizId': typeof ApiAuthMeLeaderboardQuizIdRoute
   '/api/auth/me/learning-progress/$slug': typeof ApiAuthMeLearningProgressSlugRoute
   '/api/auth/me/progress/$quizId': typeof ApiAuthMeProgressQuizIdRoute
+  '/api/auth/me/push-inbox/ack': typeof ApiAuthMePushInboxAckRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -821,6 +839,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
+    | '/api/auth/me/push-inbox'
     | '/api/admin/catalogue/$sectionId/publish'
     | '/api/admin/learning/$slug/publish'
     | '/api/admin/users/$userId/reset-password'
@@ -828,6 +847,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/leaderboard/$quizId'
     | '/api/auth/me/learning-progress/$slug'
     | '/api/auth/me/progress/$quizId'
+    | '/api/auth/me/push-inbox/ack'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -901,6 +921,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
+    | '/api/auth/me/push-inbox'
     | '/api/admin/catalogue/$sectionId/publish'
     | '/api/admin/learning/$slug/publish'
     | '/api/admin/users/$userId/reset-password'
@@ -908,6 +929,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/leaderboard/$quizId'
     | '/api/auth/me/learning-progress/$slug'
     | '/api/auth/me/progress/$quizId'
+    | '/api/auth/me/push-inbox/ack'
   id:
     | '__root__'
     | '/'
@@ -983,6 +1005,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/password'
     | '/api/auth/me/progress'
     | '/api/auth/me/push-device'
+    | '/api/auth/me/push-inbox'
     | '/api/admin/catalogue/$sectionId/publish'
     | '/api/admin/learning/$slug/publish'
     | '/api/admin/users/$userId/reset-password'
@@ -990,6 +1013,7 @@ export interface FileRouteTypes {
     | '/api/auth/me/leaderboard/$quizId'
     | '/api/auth/me/learning-progress/$slug'
     | '/api/auth/me/progress/$quizId'
+    | '/api/auth/me/push-inbox/ack'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1561,6 +1585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthMePushDeviceRouteImport
       parentRoute: typeof ApiAuthMeRoute
     }
+    '/api/auth/me/push-inbox': {
+      id: '/api/auth/me/push-inbox'
+      path: '/push-inbox'
+      fullPath: '/api/auth/me/push-inbox'
+      preLoaderRoute: typeof ApiAuthMePushInboxRouteImport
+      parentRoute: typeof ApiAuthMeRoute
+    }
     '/api/admin/catalogue/$sectionId/publish': {
       id: '/api/admin/catalogue/$sectionId/publish'
       path: '/publish'
@@ -1609,6 +1640,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/auth/me/progress/$quizId'
       preLoaderRoute: typeof ApiAuthMeProgressQuizIdRouteImport
       parentRoute: typeof ApiAuthMeProgressRoute
+    }
+    '/api/auth/me/push-inbox/ack': {
+      id: '/api/auth/me/push-inbox/ack'
+      path: '/ack'
+      fullPath: '/api/auth/me/push-inbox/ack'
+      preLoaderRoute: typeof ApiAuthMePushInboxAckRouteImport
+      parentRoute: typeof ApiAuthMePushInboxRoute
     }
   }
 }
@@ -1796,6 +1834,17 @@ const ApiAuthMeProgressRouteChildren: ApiAuthMeProgressRouteChildren = {
 const ApiAuthMeProgressRouteWithChildren =
   ApiAuthMeProgressRoute._addFileChildren(ApiAuthMeProgressRouteChildren)
 
+interface ApiAuthMePushInboxRouteChildren {
+  ApiAuthMePushInboxAckRoute: typeof ApiAuthMePushInboxAckRoute
+}
+
+const ApiAuthMePushInboxRouteChildren: ApiAuthMePushInboxRouteChildren = {
+  ApiAuthMePushInboxAckRoute: ApiAuthMePushInboxAckRoute,
+}
+
+const ApiAuthMePushInboxRouteWithChildren =
+  ApiAuthMePushInboxRoute._addFileChildren(ApiAuthMePushInboxRouteChildren)
+
 interface ApiAuthMeRouteChildren {
   ApiAuthMeActivityRoute: typeof ApiAuthMeActivityRoute
   ApiAuthMeEmailPreferencesRoute: typeof ApiAuthMeEmailPreferencesRoute
@@ -1804,6 +1853,7 @@ interface ApiAuthMeRouteChildren {
   ApiAuthMePasswordRoute: typeof ApiAuthMePasswordRoute
   ApiAuthMeProgressRoute: typeof ApiAuthMeProgressRouteWithChildren
   ApiAuthMePushDeviceRoute: typeof ApiAuthMePushDeviceRoute
+  ApiAuthMePushInboxRoute: typeof ApiAuthMePushInboxRouteWithChildren
   ApiAuthMeLeaderboardQuizIdRoute: typeof ApiAuthMeLeaderboardQuizIdRoute
 }
 
@@ -1815,6 +1865,7 @@ const ApiAuthMeRouteChildren: ApiAuthMeRouteChildren = {
   ApiAuthMePasswordRoute: ApiAuthMePasswordRoute,
   ApiAuthMeProgressRoute: ApiAuthMeProgressRouteWithChildren,
   ApiAuthMePushDeviceRoute: ApiAuthMePushDeviceRoute,
+  ApiAuthMePushInboxRoute: ApiAuthMePushInboxRouteWithChildren,
   ApiAuthMeLeaderboardQuizIdRoute: ApiAuthMeLeaderboardQuizIdRoute,
 }
 

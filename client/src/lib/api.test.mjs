@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
@@ -10,6 +11,9 @@ const { pool } = await import("../../../server/dist/db.js");
 const progressModel = await import("../../../server/dist/models/progressModel.js");
 const users = new Map();
 const sessions = new Map();
+const pushDevices = new Map();
+const pushInbox = [];
+const pushInboxDeliveries = new Set();
 const learnerSettings = new Map();
 const progressRows = new Map();
 pool.query = async (sql, values) => {
@@ -96,6 +100,40 @@ pool.query = async (sql, values) => {
   }
   if (sql.startsWith("INSERT INTO sessions")) {
     sessions.set(values[0], values[1]);
+    return { rows: [] };
+  }
+  if (sql.startsWith("INSERT INTO push_devices")) {
+    pushDevices.set(values[0], { userId: values[1], enabled: true });
+    return { rows: [] };
+  }
+  if (sql.startsWith("SELECT inbox.id")) {
+    const [userId, token, limit] = values;
+    const device = pushDevices.get(token);
+    if (!device?.enabled || device.userId !== userId) return { rows: [] };
+    return {
+      rows: pushInbox
+        .filter(
+          (notification) =>
+            notification.userId === userId &&
+            !pushInboxDeliveries.has(`${notification.id}:${token}`),
+        )
+        .sort((left, right) => left.id.localeCompare(right.id))
+        .slice(0, limit)
+        .map(({ userId: _userId, ...notification }) => notification),
+    };
+  }
+  if (sql.startsWith("INSERT INTO push_inbox_deliveries")) {
+    const [userId, token, ids] = values;
+    const device = pushDevices.get(token);
+    if (device?.userId === userId) {
+      for (const id of ids) {
+        if (
+          pushInbox.some((notification) => notification.id === id && notification.userId === userId)
+        ) {
+          pushInboxDeliveries.add(`${id}:${token}`);
+        }
+      }
+    }
     return { rows: [] };
   }
   if (sql.startsWith("UPDATE users SET last_seen_at = NOW()")) {
@@ -348,6 +386,61 @@ test("native authentication stores and sends bearer tokens", async () => {
   } finally {
     globalThis.__quitechNativePlatform = false;
     window.location = { protocol: "https:", hostname: "quitech.online" };
+  }
+});
+
+test("push inbox returns and acknowledges a backlog in batches of up to 100 per device", async () => {
+  const userId = randomUUID();
+  const sessionToken = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
+  users.set(userId, {
+    id: userId,
+    email: "push-inbox@example.com",
+    phone_e164: null,
+    display_name: "Push Inbox",
+    preferred_language: null,
+    role: "user",
+    must_change_password: false,
+  });
+  sessions.set(tokenHash, userId);
+  cookies.set("quitech_session", sessionToken);
+  const token = "push-device-token-for-backlog-test";
+  try {
+    await api.registerPushDevice(token, "android");
+
+    for (let index = 1; index <= 101; index += 1) {
+      pushInbox.push({
+        id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+        userId,
+        title: `Notification ${index}`,
+        body: `Message ${index}`,
+        url: null,
+        type: "test",
+        createdAt: new Date(),
+      });
+    }
+
+    const firstBatch = await api.getPendingPushNotifications(token);
+    assert.equal(firstBatch.notifications.length, 100);
+    await api.acknowledgePushNotifications(
+      token,
+      firstBatch.notifications.map(({ id }) => id),
+    );
+
+    const remaining = await api.getPendingPushNotifications(token);
+    assert.equal(remaining.notifications.length, 1);
+    assert.equal(remaining.notifications[0]?.title, "Notification 101");
+  } finally {
+    users.delete(userId);
+    sessions.delete(tokenHash);
+    cookies.delete("quitech_session");
+    for (let index = pushInbox.length - 1; index >= 0; index -= 1) {
+      if (pushInbox[index]?.userId === userId) pushInbox.splice(index, 1);
+    }
+    for (const key of pushInboxDeliveries) {
+      if (key.endsWith(`:${token}`)) pushInboxDeliveries.delete(key);
+    }
+    pushDevices.delete(token);
   }
 });
 

@@ -37,6 +37,7 @@ import {
   getNativeAdAgeGroup,
   initializeNativePushNotifications,
   initializePushNotificationActions,
+  syncPendingPushNotifications,
   syncPushNotifications,
   initializeNativeAds,
   setNativeAdAgeGroup,
@@ -228,6 +229,24 @@ function RootComponent() {
       setNativeAdAgeGroupState(getNativeAdAgeGroup());
       setNativeAgePromptReady(true);
     }
+  }, []);
+
+  useEffect(() => {
+    const syncWhenAvailable = () => {
+      if (document.visibilityState === "visible") {
+        void syncPendingPushNotifications().catch((error: unknown) =>
+          console.warn("Could not sync missed push notifications", error),
+        );
+      }
+    };
+    document.addEventListener("visibilitychange", syncWhenAvailable);
+    window.addEventListener("focus", syncWhenAvailable);
+    window.addEventListener("online", syncWhenAvailable);
+    return () => {
+      document.removeEventListener("visibilitychange", syncWhenAvailable);
+      window.removeEventListener("focus", syncWhenAvailable);
+      window.removeEventListener("online", syncWhenAvailable);
+    };
   }, []);
 
   useEffect(() => {

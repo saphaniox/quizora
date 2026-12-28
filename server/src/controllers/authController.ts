@@ -30,7 +30,12 @@ import {
   sendPasswordResetEmail,
   verifyEmailTransport,
 } from "../services/emailService.js";
-import { sendPushNotification, verifyFirebaseAdmin } from "../services/pushService.js";
+import {
+  acknowledgePushInbox,
+  getPendingPushInbox,
+  sendPushNotification,
+  verifyFirebaseAdmin,
+} from "../services/pushService.js";
 import {
   cancelPushNotification,
   cancelUserPushNotifications,
@@ -84,6 +89,12 @@ const resetPasswordSchema = z.object({
 const pushDeviceSchema = z.object({
   token: z.string().min(20).max(4096),
   platform: z.enum(["android", "ios", "web"]),
+});
+const pushInboxSchema = z.object({
+  token: z.string().min(20).max(4096),
+});
+const pushInboxAcknowledgementSchema = pushInboxSchema.extend({
+  ids: z.array(z.string().uuid()).max(100),
 });
 const pushPreferenceSchema = z.object({ enabled: z.boolean() });
 const pushNotificationSchema = z.object({
@@ -368,8 +379,12 @@ export async function googleLogin(
     reply.send({ user: result.user, token: result.token });
   } catch (error) {
     const verificationError =
-      error instanceof Error ? error.message.slice(0, 300) : "Unknown verification error";
-    const audienceMismatch = /audience|recipient|client.?id/i.test(verificationError);
+      error instanceof Error
+        ? error.message.slice(0, 300)
+        : "Unknown verification error";
+    const audienceMismatch = /audience|recipient|client.?id/i.test(
+      verificationError,
+    );
     request.log.warn(
       {
         event: "auth.google_verification_failed",
@@ -457,11 +472,17 @@ export async function registerPushDevice(
   if (!parsed.success) {
     reply
       .code(400)
-      .send({ error: "This device could not be registered for notifications." });
+      .send({
+        error: "This device could not be registered for notifications.",
+      });
     return;
   }
   const user = await auth.getUser(readSessionToken(request));
-  await auth.savePushDevice(user?.id ?? null, parsed.data.token, parsed.data.platform);
+  await auth.savePushDevice(
+    user?.id ?? null,
+    parsed.data.token,
+    parsed.data.platform,
+  );
   reply.send({ ok: true });
 }
 
@@ -476,15 +497,26 @@ export async function savePushDevicePreference(
     })
     .safeParse(request.body);
   if (!parsed.success) {
-    reply.code(400).send({ error: "Please choose whether this device can receive notifications." });
+    reply
+      .code(400)
+      .send({
+        error: "Please choose whether this device can receive notifications.",
+      });
     return;
   }
-  const updated = await auth.setPushDeviceEnabled(parsed.data.token, parsed.data.enabled);
+  const updated = await auth.setPushDeviceEnabled(
+    parsed.data.token,
+    parsed.data.enabled,
+  );
   if (!updated) {
-    reply.code(404).send({ error: "This device is not registered for notifications yet." });
+    reply
+      .code(404)
+      .send({ error: "This device is not registered for notifications yet." });
     return;
   }
-  reply.header("cache-control", "no-store").send({ enabled: parsed.data.enabled });
+  reply
+    .header("cache-control", "no-store")
+    .send({ enabled: parsed.data.enabled });
 }
 
 export async function getPushPreference(
@@ -516,12 +548,57 @@ export async function savePushPreference(
   if (!parsed.success) {
     reply
       .code(400)
-      .send({ error: "Please choose whether you’d like to receive notifications." });
+      .send({
+        error: "Please choose whether you’d like to receive notifications.",
+      });
     return;
   }
+
   await auth.setPushNotificationsEnabled(user.id, parsed.data.enabled);
   if (!parsed.data.enabled) await cancelUserPushNotifications(user.id);
   reply.header("cache-control", "no-store").send(parsed.data);
+}
+
+export async function getPushInbox(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const user = await requireUser(
+    request,
+    reply,
+    "Sign in to sync your notifications.",
+  );
+  if (!user) return;
+  const parsed = pushInboxSchema.safeParse(request.body);
+  if (!parsed.success) {
+    reply
+      .code(400)
+      .send({ error: "This device could not sync notifications." });
+    return;
+  }
+  const notifications = await getPendingPushInbox(user.id, parsed.data.token);
+  reply.header("cache-control", "no-store").send({ notifications });
+}
+
+export async function acknowledgePushInboxNotifications(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const user = await requireUser(
+    request,
+    reply,
+    "Sign in to sync your notifications.",
+  );
+  if (!user) return;
+  const parsed = pushInboxAcknowledgementSchema.safeParse(request.body);
+  if (!parsed.success) {
+    reply
+      .code(400)
+      .send({ error: "These notifications could not be acknowledged." });
+    return;
+  }
+  await acknowledgePushInbox(user.id, parsed.data.token, parsed.data.ids);
+  reply.header("cache-control", "no-store").send({ ok: true });
 }
 
 export async function sendAdminPushNotification(
@@ -534,7 +611,9 @@ export async function sendAdminPushNotification(
   if (!parsed.success) {
     reply
       .code(400)
-      .send({ error: "Please add a short title and message for the notification." });
+      .send({
+        error: "Please add a short title and message for the notification.",
+      });
     return;
   }
   try {
@@ -544,12 +623,10 @@ export async function sendAdminPushNotification(
       url: parsed.data.url || undefined,
     });
     if (!result.configured) {
-      reply
-        .code(503)
-        .send({
-          error:
-            "Push notifications are temporarily unavailable. Please try again later.",
-        });
+      reply.code(503).send({
+        error:
+          "Push notifications are temporarily unavailable. Please try again later.",
+      });
       return;
     }
     await adminAuditModel.record(
@@ -567,12 +644,10 @@ export async function sendAdminPushNotification(
     reply.send(result);
   } catch (error) {
     request.log.error(error, "Could not send push notification");
-    reply
-      .code(502)
-      .send({
-        error:
-          "We couldn’t send that notification right now. Please check Firebase settings and try again.",
-      });
+    reply.code(502).send({
+      error:
+        "We couldn’t send that notification right now. Please check Firebase settings and try again.",
+    });
   }
 }
 
@@ -631,7 +706,8 @@ export async function sendAdminTestEmail(
   const providerStatus = await verifyEmailTransport(provider);
   if (!providerStatus.configured || providerStatus.verified !== true) {
     reply.code(503).send({
-      error: providerStatus.error ||
+      error:
+        providerStatus.error ||
         `${provider === "smtp" ? "SMTP" : "Resend"} is not configured or verified.`,
     });
     return;
@@ -858,7 +934,10 @@ function sanitizeDiagnosticError(value: string | null): string | null {
     value
       ?.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[redacted email]")
       .replace(/ya29\.[\w-]+/g, "[redacted token]")
-      .replace(/-----BEGIN [^-]+-----[\s\S]*?-----END [^-]+-----/g, "[redacted key]")
+      .replace(
+        /-----BEGIN [^-]+-----[\s\S]*?-----END [^-]+-----/g,
+        "[redacted key]",
+      )
       .replace(/[\r\n]+/g, " ")
       .slice(0, 300) ?? null
   );
@@ -943,7 +1022,11 @@ export async function getAdminIntegrationStatus(
 
   const emailActivity = { sent: 0, failed: 0, skipped: 0 };
   for (const row of emailActivityResult.rows) {
-    if (row.status === "sent" || row.status === "failed" || row.status === "skipped") {
+    if (
+      row.status === "sent" ||
+      row.status === "failed" ||
+      row.status === "skipped"
+    ) {
       emailActivity[row.status] = row.count;
     }
   }
@@ -951,18 +1034,20 @@ export async function getAdminIntegrationStatus(
   reply.header("cache-control", "no-store").send({
     collectedAt: new Date().toISOString(),
     email: {
-      ...(
-        selectedEmailProvider === "resend"
-          ? resendConfiguration
-          : smtpConfiguration
-      ),
+      ...(selectedEmailProvider === "resend"
+        ? resendConfiguration
+        : smtpConfiguration),
       provider: selectedEmailProvider,
       providers: {
         smtp: smtpConfiguration,
         resend: resendConfiguration,
       },
       activity24Hours: emailActivity,
-      queue: emailQueueResult.rows[0] ?? { pending: 0, processing: 0, failed: 0 },
+      queue: emailQueueResult.rows[0] ?? {
+        pending: 0,
+        processing: 0,
+        failed: 0,
+      },
       lastFailure: latestEmailFailureResult.rows[0]
         ? {
             ...latestEmailFailureResult.rows[0],
@@ -981,7 +1066,11 @@ export async function getAdminIntegrationStatus(
         ios: 0,
         web: 0,
       },
-      queue: pushQueueResult.rows[0] ?? { pending: 0, processing: 0, failed: 0 },
+      queue: pushQueueResult.rows[0] ?? {
+        pending: 0,
+        processing: 0,
+        failed: 0,
+      },
       lastFailure: latestPushFailureResult.rows[0]
         ? {
             ...latestPushFailureResult.rows[0],
@@ -1219,10 +1308,7 @@ export async function getProgress(
     reply.code(400).send({ error: "Quiz id is required" });
     return;
   }
-  if (
-    challengeId &&
-    !z.string().uuid().safeParse(challengeId).success
-  ) {
+  if (challengeId && !z.string().uuid().safeParse(challengeId).success) {
     reply.code(400).send({ error: "Invalid challenge id" });
     return;
   }
@@ -1298,7 +1384,10 @@ export async function saveProgress(
       dedupeKey: `unfinished:${user.id}:${quiz.id}`,
       scheduledFor: new Date(Date.now() + 24 * 60 * 60 * 1000),
     }).catch((error: unknown) =>
-      request.log.error(error, "Could not schedule unfinished-quiz push reminder"),
+      request.log.error(
+        error,
+        "Could not schedule unfinished-quiz push reminder",
+      ),
     );
   }
   reply.send({ progress });
@@ -1322,10 +1411,7 @@ export async function deleteProgress(
     reply.code(400).send({ error: "Quiz id is required" });
     return;
   }
-  if (
-    challengeId &&
-    !z.string().uuid().safeParse(challengeId).success
-  ) {
+  if (challengeId && !z.string().uuid().safeParse(challengeId).success) {
     reply.code(400).send({ error: "Invalid challenge id" });
     return;
   }

@@ -39,6 +39,12 @@ For push notifications, set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and
 The private key can use PEM newlines or literal `\n` sequences. The legacy
 `FIREBASE_SERVICE_ACCOUNT_JSON` variable remains supported as an alternative. Configure
 any Google sign-in or email variables separately as needed; see `server/.env.example`.
+The API stores sent push messages in a per-device inbox so the native app can replay
+missed notifications after reconnecting. The app syncs when opened, resumed, or
+reconnected, scheduling up to 100 notifications per Android batch (64 per iOS batch)
+and continuing through larger backlogs. This requires the Android/iOS app to be rebuilt
+with the Local Notifications plugin; normal API redeploys apply the inbox migration
+automatically.
 
 After the database is available, deploy the API; its container applies pending
 migrations before the server starts. Route the public API domain to container port
