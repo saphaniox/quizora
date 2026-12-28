@@ -1,4 +1,4 @@
-export const supportedLanguages = ["en", "sw", "fr", "es", "pt"] as const;
+export const supportedLanguages = ["en", "sw", "fr", "es", "pt", "lg"] as const;
 
 export type Language = (typeof supportedLanguages)[number];
 

@@ -11,13 +11,14 @@ import type {
 } from "@/types/quiz";
 import { Capacitor } from "@capacitor/core";
 import { loadApiCache, saveApiCache, type SavedProgress } from "@/lib/attempt-store";
+import type { Language } from "@/lib/i18n";
 
 export interface AccountUser {
   id: string;
   email: string | null;
   phoneE164: string | null;
   displayName: string;
-  preferredLanguage: "en" | "sw" | "fr" | "es" | "pt" | null;
+  preferredLanguage: Language | null;
   role: "user" | "admin";
   mustChangePassword: boolean;
 }

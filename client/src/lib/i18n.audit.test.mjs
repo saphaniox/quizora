@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const clientSrc = path.resolve(import.meta.dirname, "..");
 const i18nPath = path.join(clientSrc, "lib", "i18n.ts");
-const languages = ["en", "sw", "fr", "es", "pt"];
+const languages = ["en", "sw", "fr", "es", "pt", "lg"];
 const sourceFile = ts.createSourceFile(
   i18nPath,
   readFileSync(i18nPath, "utf8"),

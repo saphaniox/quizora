@@ -10,7 +10,7 @@ const BRAND_BORDER = "#dbe4ea";
 const BRAND_BG = "#eef5f5";
 const BRAND_RED = "#dc2626";
 
-type Copy = Record<Exclude<Language, "en">, string>;
+type Copy = Partial<Record<Exclude<Language, "en">, string>>;
 
 const localizedCopy: Record<string, Copy> = {
   "Learn, challenge & progress": {
