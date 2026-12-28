@@ -404,9 +404,9 @@ test("push inbox returns and acknowledges a backlog in batches of up to 100 per 
   });
   sessions.set(tokenHash, userId);
   cookies.set("quitech_session", sessionToken);
-  const token = "push-device-token-for-backlog-test";
+  const token = "web-push-device-token-for-backlog-test";
   try {
-    await api.registerPushDevice(token, "android");
+    await api.registerPushDevice(token, "web");
 
     for (let index = 1; index <= 101; index += 1) {
       pushInbox.push({

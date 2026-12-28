@@ -35,6 +35,7 @@
     "@tanstack/react-start": "^1.168.60",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "11.10.0",
     "i18next": "^27.2.11",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.575.0",

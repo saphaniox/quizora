@@ -45,6 +45,13 @@ reconnected, scheduling up to 100 notifications per Android batch (64 per iOS ba
 and continuing through larger backlogs. This requires the Android/iOS app to be rebuilt
 with the Local Notifications plugin; normal API redeploys apply the inbox migration
 automatically.
+For browser push, add the Firebase web-app values and VAPID public key as
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+`VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, and
+`VITE_FIREBASE_VAPID_KEY` in the frontend build environment, then rebuild and deploy the
+client over HTTPS. The messaging service worker is served from the app origin at
+`/firebase-messaging-sw.js`; Firebase Hosting is not required. These `VITE_` values and
+the VAPID public key are client-visible configuration, not Firebase Admin credentials.
 
 After the database is available, deploy the API; its container applies pending
 migrations before the server starts. Route the public API domain to container port

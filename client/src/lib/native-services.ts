@@ -41,6 +41,7 @@ export type AdAgeGroup = "teen" | "adult";
 export type NativeBannerPlacement = "home" | "leaderboard" | "history";
 
 let pushListenersReady = false;
+let webPushListenerReady = false;
 let pushActionListenerReady = false;
 let pushInitialization: Promise<boolean> | null = null;
 let pushInboxSync: Promise<void> | null = null;
@@ -140,10 +141,15 @@ function ensureAdMobInitialized(ageGroup: AdAgeGroup): Promise<void> {
 }
 
 export function enablePushNotifications(requestPermission = false): Promise<boolean> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve(false);
+  if (!Capacitor.isNativePlatform() && Capacitor.getPlatform() !== "web") {
+    return Promise.resolve(false);
+  }
   if (pushInitialization) return pushInitialization;
 
-  pushInitialization = initializePushNotifications(requestPermission)
+  const initialize = Capacitor.isNativePlatform()
+    ? initializePushNotifications(requestPermission)
+    : initializeWebPushNotifications(requestPermission);
+  pushInitialization = initialize
     .catch((error: unknown) => {
       console.warn("Could not enable push notifications", error);
       throw error;
@@ -155,16 +161,21 @@ export function enablePushNotifications(requestPermission = false): Promise<bool
 }
 
 export async function syncPushNotifications(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+  const isNative = Capacitor.isNativePlatform();
+  const isWeb = Capacitor.getPlatform() === "web";
+  if (!isNative && !isWeb) return;
   try {
-    const token = getRegisteredPushDeviceToken();
+    let token = getRegisteredPushDeviceToken();
     const platform = Capacitor.getPlatform();
-    if (token && (platform === "android" || platform === "ios")) {
+    if (isWeb && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      token = await getWebPushToken(false);
+    }
+    if (token && (platform === "android" || platform === "ios" || platform === "web")) {
       await registerPushDevice(token, platform);
     }
     const { enabled } = await getPushNotificationPreference();
     if (enabled) {
-      await enablePushNotifications(true);
+      if (isNative) await enablePushNotifications(true);
       await syncPendingPushNotifications();
     }
   } catch (error) {
@@ -173,7 +184,9 @@ export async function syncPushNotifications(): Promise<void> {
 }
 
 export function syncPendingPushNotifications(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  if (!Capacitor.isNativePlatform() && Capacitor.getPlatform() !== "web") {
+    return Promise.resolve();
+  }
   if (pushInboxSync) return pushInboxSync;
   pushInboxSync = syncPendingPushInbox().finally(() => {
     pushInboxSync = null;
@@ -188,7 +201,118 @@ async function syncPendingPushInbox(): Promise<void> {
   if (!user) return;
   const { notifications } = await getPendingPushNotifications(token);
   if (notifications.length === 0) return;
+  if (Capacitor.getPlatform() === "web") {
+    const registration = await navigator.serviceWorker.ready;
+    for (const notification of notifications) {
+      await registration.showNotification(notification.title, {
+        body: notification.body,
+        icon: "/quitech-icon-512.png",
+        tag: `quitech-${notification.id}`,
+        data: {
+          notificationId: notification.id,
+          url: notification.url,
+          type: notification.type,
+        },
+      });
+    }
+    await acknowledgePushNotifications(
+      token,
+      notifications.map((notification) => notification.id),
+    );
+    if (notifications.length === 100) {
+      globalThis.setTimeout(() => {
+        void syncPendingPushNotifications().catch((error: unknown) =>
+          console.warn("Could not continue push notification backlog sync", error),
+        );
+      }, 5_000);
+    }
+    return;
+  }
   await displayPushNotifications(notifications, token, true);
+}
+
+async function initializeWebPushNotifications(requestPermission: boolean): Promise<boolean> {
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+  let permission = Notification.permission;
+  if (permission === "default" && requestPermission) {
+    permission = await Notification.requestPermission();
+  }
+  if (permission !== "granted") return false;
+
+  const token = await getWebPushToken(true);
+  if (!token) return false;
+  await registerPushDevice(token, "web");
+  return true;
+}
+
+async function getWebPushToken(requestPermission: boolean): Promise<string | null> {
+  if (
+    typeof window === "undefined" ||
+    !("Notification" in window) ||
+    !("serviceWorker" in navigator)
+  ) {
+    return null;
+  }
+
+  let permission = Notification.permission;
+  if (permission === "default" && requestPermission) {
+    permission = await Notification.requestPermission();
+  }
+  if (permission !== "granted") return null;
+
+  const config = {
+    apiKey: import.meta.env["VITE_FIREBASE_API_KEY"],
+    authDomain: import.meta.env["VITE_FIREBASE_AUTH_DOMAIN"],
+    projectId: import.meta.env["VITE_FIREBASE_PROJECT_ID"],
+    messagingSenderId: import.meta.env["VITE_FIREBASE_MESSAGING_SENDER_ID"],
+    appId: import.meta.env["VITE_FIREBASE_APP_ID"],
+  };
+  const vapidKey = import.meta.env["VITE_FIREBASE_VAPID_KEY"];
+  if (Object.values(config).some((value) => !value) || !vapidKey) {
+    throw new Error("Web push requires the Firebase web app settings and VAPID public key.");
+  }
+
+  const messagingSdk = await import("firebase/messaging");
+  if (!(await messagingSdk.isSupported())) return null;
+  const firebaseSdk = await import("firebase/app");
+  const app =
+    firebaseSdk.getApps().find((candidate) => candidate.name === "quitech-web-push") ??
+    firebaseSdk.initializeApp(config, "quitech-web-push");
+  const messaging = messagingSdk.getMessaging(app);
+  const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  const token = await messagingSdk.getToken(messaging, {
+    vapidKey,
+    serviceWorkerRegistration: registration,
+  });
+  if (!token) return null;
+
+  window.localStorage.setItem(PUSH_DEVICE_TOKEN_KEY, token);
+  if (!webPushListenerReady) {
+    webPushListenerReady = true;
+    messagingSdk.onMessage(messaging, (payload) => {
+      const notificationId = payload.data?.["id"];
+      void registration
+        .showNotification(payload.notification?.title ?? "Quitech", {
+          body: payload.notification?.body ?? "",
+          icon: "/quitech-icon-512.png",
+          ...(notificationId ? { tag: `quitech-${notificationId}` } : {}),
+          data: {
+            notificationId,
+            url: payload.data?.["url"] ?? null,
+            type: payload.data?.["type"] ?? "general",
+          },
+        })
+        .then(async () => {
+          if (typeof notificationId === "string") {
+            await acknowledgePushNotifications(token, [notificationId]);
+          }
+        })
+        .catch((error: unknown) => {
+          console.warn("Could not display received web push notification", error);
+        });
+    });
+  }
+  return token;
 }
 
 async function displayPushNotifications(
