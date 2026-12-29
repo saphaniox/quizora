@@ -32,6 +32,7 @@ import { collegeSections } from "./bank/college.js";
 import { collegeExtraSections } from "./bank/college-extra.js";
 import { professionalSections } from "./bank/professional.js";
 import { professionalExtraSections } from "./bank/professional-extra.js";
+import { careerReadinessSection } from "./bank/careerReadiness.js";
 import {
   primaryTopicSections,
   secondaryTopicSections,
@@ -248,6 +249,7 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
     sections: [
       ...professionalSections,
       ...professionalExtraSections,
+      careerReadinessSection,
       ...professionalTopicSections,
     ],
   },

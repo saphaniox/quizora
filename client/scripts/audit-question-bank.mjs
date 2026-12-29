@@ -9,6 +9,7 @@ const { createHash } = require("node:crypto");
 const resolveFilename = Module._resolveFilename;
 const loadModule = Module._load;
 const intentionalPracticeSectionTargets = new Map([
+  ["professional-career-readiness", 24],
   ["popular-gaming", 50],
   ["gaming-competition", 50],
   ["gaming-design-tech", 50],

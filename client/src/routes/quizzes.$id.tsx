@@ -20,6 +20,7 @@ import {
   deleteAccountProgress,
   getAccountProgress,
   getCurrentUser,
+  getLeaderboard,
   getQuiz,
   saveAccountProgress,
   submitAnswers,
@@ -44,6 +45,7 @@ import {
   type PendingSubmission,
   type StoredAttempt,
 } from "@/lib/attempt-store";
+import { recordDailyChallengeCompletion } from "@/lib/daily-challenge-progress";
 import { findCountryByIso, type CountryDialCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import {
@@ -74,6 +76,12 @@ import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/quizzes/$id")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...(typeof search["challengeId"] === "string" ? { challengeId: search["challengeId"] } : {}),
+    ...(typeof search["dailyChallengeDate"] === "string"
+      ? { dailyChallengeDate: search["dailyChallengeDate"] }
+      : {}),
+  }),
   head: ({ params }) => ({
     meta: [
       { title: i18n.t("quizFlowMetaTitle") },
@@ -177,6 +185,7 @@ function challengeIdFromLocation(): string | undefined {
 
 function QuizPage() {
   const { id } = Route.useParams();
+  const { dailyChallengeDate } = Route.useSearch();
   const navigate = useNavigate();
   const { t, i18n: translationInstance } = useTranslation();
 
@@ -208,12 +217,27 @@ function QuizPage() {
   const [resumeState, setResume] = useState<SavedProgress | null>(null);
   const [challengeCopied, setChallengeCopied] = useState(false);
   const activeChallengeId = challengeId ?? resumeState?.challengeId;
+  const challengeLeaderboardQuery = useQuery({
+    queryKey: ["challenge-leaderboard", id, activeChallengeId],
+    queryFn: () =>
+      activeChallengeId
+        ? getLeaderboard({ quizId: id, challengeId: activeChallengeId })
+        : Promise.resolve({ leaderboard: [] }),
+    enabled: Boolean(activeChallengeId),
+    staleTime: 30_000,
+  });
 
   useEffect(() => {
     document.title = t("quizFlowMetaTitle");
-    document.querySelector('meta[name="description"]')?.setAttribute("content", t("quizFlowMetaDescription"));
-    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("quizFlowMetaTitle"));
-    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("quizFlowMetaDescription"));
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", t("quizFlowMetaDescription"));
+    document
+      .querySelector('meta[property="og:title"]')
+      ?.setAttribute("content", t("quizFlowMetaTitle"));
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute("content", t("quizFlowMetaDescription"));
   }, [t, translationInstance.language]);
 
   const { data: accountData, isLoading: accountLoading } = useQuery({
@@ -304,8 +328,7 @@ function QuizPage() {
     };
     try {
       const { result } = await submitAnswers(submissionPayload);
-      const savedPlayerName =
-        result.playerName || playerName.trim() || t("quizFlowAnonymousName");
+      const savedPlayerName = result.playerName || playerName.trim() || t("quizFlowAnonymousName");
       saveAttempt({
         quizId: quiz.id,
         quizTitle: quiz.title,
@@ -328,6 +351,12 @@ function QuizPage() {
         })),
         completedAt: new Date().toISOString(),
       });
+      if (
+        dailyChallengeDate === new Date().toISOString().slice(0, 10) &&
+        !recordDailyChallengeCompletion(dailyChallengeDate)
+      ) {
+        notifications.error(t("dailyChallengeProgressSaveFailed"));
+      }
       clearProgress(quiz.id, activeChallengeId);
       notifications.success(t("quizFlowAllDone"), {
         description: t("quizFlowResultReady", { percentage: result.percentage }),
@@ -363,6 +392,7 @@ function QuizPage() {
     answers,
     questions,
     activeChallengeId,
+    dailyChallengeDate,
     account?.id,
     navigate,
     t,
@@ -583,8 +613,7 @@ function QuizPage() {
       : []),
     {
       value: "full",
-      titleKey:
-        setupQuestionCount === 500 ? "quizFlowFullSectionDiamond" : "quizFlowFullSection",
+      titleKey: setupQuestionCount === 500 ? "quizFlowFullSectionDiamond" : "quizFlowFullSection",
       copyKey:
         setupQuestionCount === 500
           ? "quizFlowFullSectionDiamondCopy"
@@ -659,9 +688,7 @@ function QuizPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
             {t("quizFlowSetupTitle")}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("quizFlowSetupIntro")}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("quizFlowSetupIntro")}</p>
 
           <label htmlFor="player-name" className="mt-6 block text-sm font-medium text-foreground">
             {t("quizFlowYourName")}
@@ -708,15 +735,37 @@ function QuizPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {t("quizFlowChallengeDescription")}
                   </p>
+                  {challengeLeaderboardQuery.isError ? (
+                    <p role="alert" className="mt-3 text-sm text-destructive">
+                      {t("quizFlowLoadFailureDescription")}
+                    </p>
+                  ) : challengeLeaderboardQuery.data?.leaderboard.length ? (
+                    <ol
+                      aria-label={t("quizFlowFriendChallenge")}
+                      className="mt-3 grid gap-2 sm:grid-cols-2"
+                    >
+                      {challengeLeaderboardQuery.data.leaderboard.slice(0, 6).map((entry) => (
+                        <li
+                          key={entry.id}
+                          className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                        >
+                          <span className="truncate font-medium text-foreground">
+                            {entry.playerName}
+                          </span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {entry.percentage}%
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => void shareChallengeLink()}
                     className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                   >
                     <Copy className="h-4 w-4" />
-                    {challengeCopied
-                      ? t("quizFlowChallengeCopied")
-                      : t("quizFlowShareInvite")}
+                    {challengeCopied ? t("quizFlowChallengeCopied") : t("quizFlowShareInvite")}
                   </button>
                 </div>
               </div>
@@ -771,9 +820,7 @@ function QuizPage() {
 
           {!setupData && (
             <p className="mt-3 text-xs text-muted-foreground" role="status">
-              {setupError
-                ? t("quizFlowSetupLoadError")
-                : t("quizFlowSetupLoading")}
+              {setupError ? t("quizFlowSetupLoadError") : t("quizFlowSetupLoading")}
             </p>
           )}
 
@@ -789,7 +836,7 @@ function QuizPage() {
                 {t("quizFlowCertificatePrompt", {
                   count:
                     certificatePromptMode === "full"
-                      ? setupQuestionCount ?? 0
+                      ? (setupQuestionCount ?? 0)
                       : certificatePromptMode,
                 })}
               </p>
@@ -845,9 +892,7 @@ function QuizPage() {
           )}
 
           {!playerName.trim() && (
-            <p className="mt-4 text-xs text-muted-foreground">
-              {t("quizFlowEnterName")}
-            </p>
+            <p className="mt-4 text-xs text-muted-foreground">{t("quizFlowEnterName")}</p>
           )}
         </div>
       </div>
@@ -869,9 +914,7 @@ function QuizPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <p className="font-medium text-foreground">{t("quizFlowLoadFailureTitle")}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("quizFlowLoadFailureDescription")}
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("quizFlowLoadFailureDescription")}</p>
         <button
           onClick={() => void refetch()}
           className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -894,13 +937,9 @@ function QuizPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("quizFlowAnsweredCount", { answered: answeredCount, total: questions.length })}
-            {quiz.certificateEligible
-              ? t("quizFlowCertificateEligible")
-              : t("quizFlowPracticeRun")}
+            {quiz.certificateEligible ? t("quizFlowCertificateEligible") : t("quizFlowPracticeRun")}
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("quizFlowQuestionGuidance")}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("quizFlowQuestionGuidance")}</p>
           <button
             type="button"
             onClick={() => setBookmarked(toggleBookmark(id))}
@@ -1064,9 +1103,7 @@ function QuizPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("quizFlowSaveQuizTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("quizFlowSaveQuizDescription")}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t("quizFlowSaveQuizDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("quizFlowKeepPracticing")}</AlertDialogCancel>
@@ -1081,9 +1118,7 @@ function QuizPage() {
         <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{t("quizFlowReportQuestion")}</DialogTitle>
-            <DialogDescription>
-              {t("quizFlowReportDescription")}
-            </DialogDescription>
+            <DialogDescription>{t("quizFlowReportDescription")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReportQuestion} className="space-y-4">
             <div>

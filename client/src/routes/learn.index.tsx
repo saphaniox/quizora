@@ -2,10 +2,12 @@ import { Fragment, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Clock3, GraduationCap, Search, ShieldCheck } from "lucide-react";
-import { getLearningLessons } from "@/lib/api";
+import { getCurrentUser, getLearningLessons, getLearningProgress } from "@/lib/api";
 import { formatStudyDuration } from "@/lib/learning";
+import { buildLearningPaths } from "@/lib/learning-paths";
 import type { LearningLesson } from "@/lib/api";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
+import { OfflineStudyPacks } from "@/components/OfflineStudyPacks";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 
@@ -38,6 +40,26 @@ function LearningHubPage() {
     staleTime: 60_000,
   });
   const lessons = lessonsQuery.data?.lessons ?? EMPTY_LESSONS;
+  const accountQuery = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: getCurrentUser,
+    retry: false,
+  });
+  const user = accountQuery.data?.user ?? null;
+  const progressQuery = useQuery({
+    queryKey: ["learning", "progress", user?.id],
+    queryFn: getLearningProgress,
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const learningPaths = useMemo(
+    () => buildLearningPaths(lessons, progressQuery.data?.progress ?? []),
+    [lessons, progressQuery.data?.progress],
+  );
+  const learningPathsById = useMemo(
+    () => new Map(learningPaths.map((path) => [path.id, path])),
+    [learningPaths],
+  );
 
   const levels = useMemo(() => {
     const byId = new Map(lessons.map((lesson) => [lesson.levelId, lesson.levelName] as const));
@@ -150,6 +172,8 @@ function LearningHubPage() {
         </div>
       </section>
 
+      <OfflineStudyPacks />
+
       <section className="mt-7" aria-label={t("findLesson")}>
         <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="relative sm:col-span-2 lg:col-span-1">
@@ -253,10 +277,16 @@ function LearningHubPage() {
         </div>
       ) : (
         <div className="mt-7 space-y-8">
+          {progressQuery.isError && user && (
+            <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              {t("pathProgressUnavailable")}
+            </p>
+          )}
           {groupedLessons.map((group, groupIndex) => {
             const lessonsBeforeGroup = groupedLessons
               .slice(0, groupIndex)
               .reduce((count, previousGroup) => count + previousGroup.items.length, 0);
+            const path = learningPathsById.get(group.key);
 
             return (
               <section key={group.key}>
@@ -273,6 +303,53 @@ function LearningHubPage() {
                       : t("manyLessons", { count: group.items.length })}
                   </span>
                 </div>
+                {path && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-3">
+                    <div className="min-w-0 flex-1">
+                      {user && !progressQuery.isError && (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            {t("pathProgress", {
+                              completed: path.completedCount,
+                              total: path.lessons.length,
+                            })}
+                          </p>
+                          <div
+                            className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+                            role="progressbar"
+                            aria-label={t("pathProgress", {
+                              completed: path.completedCount,
+                              total: path.lessons.length,
+                            })}
+                            aria-valuemin={0}
+                            aria-valuemax={path.lessons.length}
+                            aria-valuenow={path.completedCount}
+                          >
+                            <div
+                              className="h-full rounded-full bg-primary"
+                              style={{
+                                width: `${(path.completedCount / path.lessons.length) * 100}%`,
+                              }}
+                            />
+                          </div>
+                        </>
+                      )}
+                      {!path.nextLessonSlug && (
+                        <p className="text-sm font-medium text-primary">{t("pathComplete")}</p>
+                      )}
+                    </div>
+                    {path.nextLessonSlug && (
+                      <Link
+                        to="/learn/$slug"
+                        params={{ slug: path.nextLessonSlug }}
+                        className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        {path.completedCount > 0 ? t("continuePath") : t("startPath")}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {group.items.map((lesson, lessonIndex) => (
                     <Fragment key={lesson.slug}>

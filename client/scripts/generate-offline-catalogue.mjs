@@ -85,7 +85,10 @@ try {
   if (!response.ok) throw new Error(`Catalogue request returned ${response.status}`);
   const payload = await response.json();
   const levels = (payload.levels ?? []).map((level) => {
-    const sections = (Array.isArray(level.sections) ? level.sections : []).map((section) => {
+    const localLevel = localLevels.find((candidate) => candidate.id === level.id);
+    const remoteSections = Array.isArray(level.sections) ? level.sections : [];
+    const remoteSectionIds = new Set(remoteSections.map((section) => section.id));
+    const sections = remoteSections.map((section) => {
       const localSection = localSections.get(section.id);
       return {
         ...section,
@@ -105,17 +108,22 @@ try {
         questionCount: localCounts.get(section.id) ?? section.questionCount,
       };
     });
-    const localLevel =
-      level.id === "popular-topics"
-        ? localLevels.find((candidate) => candidate.id === level.id)
-        : undefined;
+    sections.push(
+      ...(localLevel?.sections.filter((section) => !remoteSectionIds.has(section.id)) ?? []),
+    );
+    const localPresentation = level.id === "popular-topics" ? localLevel : undefined;
     return {
       ...level,
-      ...(localLevel ? { name: localLevel.name, tagline: localLevel.tagline } : {}),
+      ...(localPresentation
+        ? { name: localPresentation.name, tagline: localPresentation.tagline }
+        : {}),
       questionCount: sections.reduce((count, section) => count + section.questionCount, 0),
       sections,
     };
   });
+  const remoteLevelIds = new Set(levels.map((level) => level.id));
+  levels.push(...localLevels.filter((level) => !remoteLevelIds.has(level.id)));
+  levels.sort((left, right) => left.order - right.order);
   await writeCatalogue(levels, apiUrl);
 } catch (error) {
   console.warn(`Could not refresh offline catalogue metadata: ${error.message}`);

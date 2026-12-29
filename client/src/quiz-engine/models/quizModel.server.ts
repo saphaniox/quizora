@@ -20,6 +20,7 @@ import { collegeSections } from "./bank/college.server";
 import { collegeExtraSections } from "./bank/college-extra.server";
 import { professionalSections } from "./bank/professional.server";
 import { professionalExtraSections } from "./bank/professional-extra.server";
+import { careerReadinessSection } from "../../../../server/src/models/bank/careerReadiness.ts";
 import {
   primaryTopicSections,
   secondaryTopicSections,
@@ -208,7 +209,12 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
     tagline: "Workplace certification practice across every department.",
     ageRange: "Career learners",
     order: 4,
-    sections: [...professionalSections, ...professionalExtraSections, ...professionalTopicSections],
+    sections: [
+      ...professionalSections,
+      ...professionalExtraSections,
+      careerReadinessSection,
+      ...professionalTopicSections,
+    ],
   },
   {
     id: "popular-topics",

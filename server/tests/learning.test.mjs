@@ -194,7 +194,12 @@ test("secondary, higher-education, professional, and fan-favourite courses have 
   const lessons = builtInLearningLessons.filter((lesson) =>
     courseIds.includes(lesson.levelId),
   );
-  assert.equal(lessons.length, 89);
+  assert.equal(lessons.length, 90);
+  assert.equal(new Set(lessons.map((lesson) => lesson.slug)).size, lessons.length);
+  const linkedSections = lessons
+    .map((lesson) => lesson.quizSectionId)
+    .filter((sectionId) => sectionId !== null);
+  assert.equal(new Set(linkedSections).size, linkedSections.length);
 
   for (const lesson of lessons) {
     const wordCount = lesson.body.trim().split(/\s+/).length;
@@ -249,6 +254,23 @@ test("secondary, higher-education, professional, and fan-favourite courses have 
       );
     }
   }
+});
+
+test("career-readiness practice uses distinct prompts with useful explanations", () => {
+  const quiz = quizModel
+    .listBuiltInQuizzes()
+    .find((item) => item.sectionId === "professional-career-readiness");
+  assert.ok(quiz);
+  assert.equal(quiz.questions.length, 24);
+  assert.equal(
+    new Set(quiz.questions.map((question) => question.text.toLocaleLowerCase())).size,
+    quiz.questions.length,
+  );
+  assert.equal(
+    new Set(quiz.questions.map((question) => question.explanation)).size,
+    quiz.questions.length,
+  );
+  assert.ok(quiz.questions.every((question) => !/\bset \d+\b/i.test(question.text)));
 });
 
 test("built-in draft comparisons ignore database object-key ordering", async () => {

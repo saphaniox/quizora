@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { NativeCatalogueAd } from "@/components/NativeCatalogueAd";
 import { getLevels } from "@/lib/api";
+import {
+  getDailyChallengeProgress,
+  loadDailyChallengeProgress,
+} from "@/lib/daily-challenge-progress";
 import { offlineCatalogue } from "@/lib/offline-catalogue";
 import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
@@ -35,12 +39,25 @@ export const Route = createFileRoute("/daily-challenge")({
 
 function DailyChallengePage() {
   const { t, i18n } = useTranslation();
+  const day = new Date().toISOString().slice(0, 10);
+  const [challengeProgress, setChallengeProgress] = useState(() =>
+    getDailyChallengeProgress([], day),
+  );
   useEffect(() => {
     document.title = t("dailyChallengeMetaTitle");
-    document.querySelector('meta[name="description"]')?.setAttribute("content", t("dailyChallengeMetaDescription"));
-    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("dailyChallengeMetaTitle"));
-    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("dailyChallengeMetaDescription"));
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", t("dailyChallengeMetaDescription"));
+    document
+      .querySelector('meta[property="og:title"]')
+      ?.setAttribute("content", t("dailyChallengeMetaTitle"));
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute("content", t("dailyChallengeMetaDescription"));
   }, [t, i18n.language]);
+  useEffect(() => {
+    setChallengeProgress(loadDailyChallengeProgress(day));
+  }, [day]);
   const { data } = useQuery({
     queryKey: ["levels"],
     queryFn: getLevels,
@@ -48,7 +65,6 @@ function DailyChallengePage() {
     staleTime: 0,
   });
 
-  const day = new Date().toISOString().slice(0, 10);
   const sections = data.levels.flatMap((level) => level.sections);
   let hash = 0;
   for (const character of day) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
@@ -65,6 +81,45 @@ function DailyChallengePage() {
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">
         {t("dailyChallengeIntro")}
       </p>
+
+      <section
+        aria-label={t("dailyChallengeProgressLabel")}
+        className="mt-5 rounded-lg border border-border bg-card p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-foreground">
+            {t("dailyChallengeStreak", { count: challengeProgress.streak })}
+          </p>
+          <div className="text-sm text-muted-foreground">
+            {challengeProgress.completedToday && <p>{t("dailyChallengeCompletedToday")}</p>}
+            <p>
+              {challengeProgress.milestoneReached
+                ? t("dailyChallengeMilestoneReached", {
+                    target: challengeProgress.milestoneTarget,
+                  })
+                : t("dailyChallengeMilestoneProgress", {
+                    completed: challengeProgress.milestoneProgress,
+                    target: challengeProgress.milestoneTarget,
+                  })}
+            </p>
+          </div>
+        </div>
+        <div
+          aria-label={t("dailyChallengeProgressLabel")}
+          aria-valuemax={challengeProgress.milestoneTarget}
+          aria-valuemin={0}
+          aria-valuenow={challengeProgress.milestoneProgress}
+          className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width]"
+            style={{
+              width: `${(challengeProgress.milestoneProgress / challengeProgress.milestoneTarget) * 100}%`,
+            }}
+          />
+        </div>
+      </section>
 
       {featured ? (
         <>
@@ -106,24 +161,21 @@ function DailyChallengePage() {
               </div>
             </div>
             <div className="p-5 sm:p-7">
-              <h3 className="font-semibold text-foreground">
-                {t("dailyChallengeMakeMost")}
-              </h3>
+              <h3 className="font-semibold text-foreground">{t("dailyChallengeMakeMost")}</h3>
               <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-                {[
-                  "dailyChallengeTipOne",
-                  "dailyChallengeTipTwo",
-                  "dailyChallengeTipThree",
-                ].map((key) => (
-                  <li key={key} className="flex gap-2 text-sm leading-5 text-muted-foreground">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    {t(key)}
-                  </li>
-                ))}
+                {["dailyChallengeTipOne", "dailyChallengeTipTwo", "dailyChallengeTipThree"].map(
+                  (key) => (
+                    <li key={key} className="flex gap-2 text-sm leading-5 text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      {t(key)}
+                    </li>
+                  ),
+                )}
               </ul>
               <Link
                 to="/quizzes/$id"
                 params={{ id: featured.id }}
+                search={{ dailyChallengeDate: day }}
                 className="mt-6 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 {t("dailyChallengeStart")} <ArrowRight className="h-4 w-4" />
@@ -135,9 +187,7 @@ function DailyChallengePage() {
             <article className="rounded-lg border border-border bg-card p-5">
               <div className="flex items-center gap-2">
                 <Lightbulb className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">
-                  {t("dailyChallengeAfterQuiz")}
-                </h3>
+                <h3 className="font-semibold text-foreground">{t("dailyChallengeAfterQuiz")}</h3>
               </div>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 {t("dailyChallengeReviewAdvice")}

@@ -1,6 +1,6 @@
 import type { Level } from "@/types/quiz";
 
-// Generated from local question banks; keep this snapshot bundled for offline startup.
+// Generated from https://api.quitech.online/levels; keep this snapshot bundled for offline startup.
 export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
   levels: [
     {
@@ -871,7 +871,7 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       tagline: "Workplace certification practice across every department.",
       ageRange: "Career learners",
       order: 4,
-      questionCount: 11500,
+      questionCount: 11524,
       sections: [
         {
           id: "professional-electrical",
@@ -1171,6 +1171,19 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
           difficulty: "Medium",
           timeLimitSeconds: 0,
           questionCount: 500,
+        },
+        {
+          id: "professional-career-readiness",
+          title: "Career Readiness & Workplace Skills",
+          description:
+            "Build practical skills for applications, interviews, communication, teamwork, and professional growth.",
+          category: "Career Readiness & Workplace Skills",
+          levelId: "professional",
+          levelName: "Professional",
+          sectionId: "professional-career-readiness",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 24,
         },
       ],
     },
@@ -1546,7 +1559,7 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
   ],
-  totalQuestions: 55200,
+  totalQuestions: 55224,
 };
 
-export const offlineSectionCount = 114;
+export const offlineSectionCount = 115;

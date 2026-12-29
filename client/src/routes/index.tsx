@@ -28,6 +28,7 @@ import {
   getCurrentUser,
   getLearnerSettings,
   getLevels,
+  getLearningLessons,
   getMyActivity,
   saveLearnerSettings,
 } from "@/lib/api";
@@ -106,6 +107,17 @@ function HomePage() {
     enabled: Boolean(user),
     retry: false,
   });
+  const learningLessons = useQuery({
+    queryKey: ["learning", "lessons"],
+    queryFn: getLearningLessons,
+    enabled: Boolean(
+      user &&
+      learnerSettings.data?.settings.reviewQueue.some(
+        (item) => new Date(item.dueAt).getTime() <= Date.now(),
+      ),
+    ),
+    staleTime: 60_000,
+  });
   const [activeLevel, setActiveLevel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const quizSectionRef = useRef<HTMLDivElement>(null);
@@ -119,6 +131,12 @@ function HomePage() {
     learnerSettings.data?.settings.reviewQueue.filter(
       (item) => new Date(item.dueAt).getTime() <= Date.now(),
     ).length ?? 0;
+  const nextDueReview = learnerSettings.data?.settings.reviewQueue
+    .filter((item) => new Date(item.dueAt).getTime() <= Date.now())
+    .sort((left, right) => left.dueAt.localeCompare(right.dueAt))[0];
+  const reviewLesson = nextDueReview
+    ? learningLessons.data?.lessons.find((lesson) => lesson.quizSectionId === nextDueReview.quizId)
+    : undefined;
   const recentQuiz = accountActivity.data?.history[0];
   const firstQuiz = levels[0]?.sections[0];
 
@@ -276,12 +294,28 @@ function HomePage() {
                 {t("resumeQuiz")} <ArrowRight className="h-4 w-4" />
               </a>
             ) : dueReviewCount ? (
-              <Link
-                to="/revision"
-                className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
-                {t("reviewNow")} <ArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/revision"
+                  className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  {t("reviewNow")} <ArrowRight className="h-4 w-4" />
+                </Link>
+                {reviewLesson && (
+                  <Link
+                    to="/learn/$slug"
+                    params={{ slug: reviewLesson.slug }}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                  >
+                    {t("reviewRelatedLesson")}
+                  </Link>
+                )}
+                {learningLessons.isError && (
+                  <span className="text-xs text-muted-foreground" role="status">
+                    {t("relatedLessonUnavailable")}
+                  </span>
+                )}
+              </div>
             ) : recentQuiz ? (
               <Link
                 to="/quizzes/$id"

@@ -1,4 +1,5 @@
 import type { AnswerResult, Certificate } from "@/types/quiz";
+import { clearDailyChallengeProgress } from "./daily-challenge-progress";
 
 const ATTEMPT_KEY = "quitech-current-attempt";
 const HISTORY_KEY = "quitech-history";
@@ -109,6 +110,10 @@ export function loadApiCache<T>(path: string): T | null {
   return cached?.value ?? null;
 }
 
+export function removeApiCache(path: string): void {
+  if (browser()) localStorage.removeItem(`${API_CACHE_PREFIX}${encodeURIComponent(path)}`);
+}
+
 /* ---------- current attempt ---------- */
 
 export function saveAttempt(attempt: StoredAttempt): void {
@@ -165,6 +170,7 @@ export function clearAllLocalData(): void {
   localStorage.removeItem(CERTS_KEY);
   localStorage.removeItem(BOOKMARKS_KEY);
   localStorage.removeItem(PENDING_SUBMISSIONS_KEY);
+  clearDailyChallengeProgress();
   for (let index = localStorage.length - 1; index >= 0; index -= 1) {
     const key = localStorage.key(index);
     if (key?.startsWith(PROGRESS_PREFIX) || key?.startsWith(API_CACHE_PREFIX)) {
