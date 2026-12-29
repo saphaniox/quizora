@@ -389,6 +389,17 @@ test("native authentication stores and sends bearer tokens", async () => {
   }
 });
 
+test("anonymous visitors can register a web push device", async () => {
+  const token = "anonymous-web-push-device-token";
+  cookies.delete("quitech_session");
+  try {
+    await api.registerPushDevice(token, "web");
+    assert.deepEqual(pushDevices.get(token), { userId: null, enabled: true });
+  } finally {
+    pushDevices.delete(token);
+  }
+});
+
 test("push inbox returns and acknowledges a backlog in batches of up to 100 per device", async () => {
   const userId = randomUUID();
   const sessionToken = randomBytes(32).toString("base64url");

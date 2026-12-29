@@ -90,15 +90,21 @@ function LanguagePicker({ user }: { user: AccountUser | null }) {
   );
 }
 
-function WebPushOptInPrompt({ userId }: { userId: string | undefined }) {
+function WebPushOptInPrompt({
+  userId,
+  isLoadingUser,
+}: {
+  userId: string | undefined;
+  isLoadingUser: boolean;
+}) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [saving, setSaving] = useState(false);
-  const storageKey = userId ? `${WEB_PUSH_PROMPT_KEY}:${userId}` : null;
+  const storageKey = `${WEB_PUSH_PROMPT_KEY}:${userId ?? "visitor"}`;
 
   useEffect(() => {
     if (
-      !userId ||
+      isLoadingUser ||
       Capacitor.isNativePlatform() ||
       typeof window === "undefined" ||
       !("Notification" in window) ||
@@ -108,16 +114,16 @@ function WebPushOptInPrompt({ userId }: { userId: string | undefined }) {
       setVisible(false);
       return;
     }
-    setVisible(window.localStorage.getItem(`${WEB_PUSH_PROMPT_KEY}:${userId}`) !== "true");
-  }, [userId]);
+    setVisible(window.localStorage.getItem(storageKey) !== "true");
+  }, [isLoadingUser, storageKey]);
 
   const dismiss = () => {
-    if (storageKey) window.localStorage.setItem(storageKey, "true");
+    window.localStorage.setItem(storageKey, "true");
     setVisible(false);
   };
 
   const enable = async () => {
-    if (saving || !storageKey) return;
+    if (saving) return;
     setSaving(true);
     dismiss();
     try {
@@ -128,8 +134,8 @@ function WebPushOptInPrompt({ userId }: { userId: string | undefined }) {
         });
         return;
       }
-      await savePushNotificationPreference(true);
-      await syncPushNotifications();
+      if (userId) await savePushNotificationPreference(true);
+      await syncPushNotifications(Boolean(userId));
       notifications.success(t("walletNotificationsEnabled"), {
         description: t("walletNotificationsEnabledDescription"),
       });
@@ -206,7 +212,9 @@ export function Header() {
   }, [user?.id, user?.preferredLanguage]);
 
   useEffect(() => {
-    if (userId) void syncPushNotifications();
+    if (!isLoadingUser && (userId || Capacitor.getPlatform() === "web")) {
+      void syncPushNotifications(Boolean(userId));
+    }
   }, [isLoadingUser, userId]);
 
   useEffect(() => {
@@ -381,7 +389,7 @@ export function Header() {
           </nav>
         )}
       </header>
-      <WebPushOptInPrompt userId={userId} />
+      <WebPushOptInPrompt userId={userId} isLoadingUser={isLoadingUser} />
     </>
   );
 }

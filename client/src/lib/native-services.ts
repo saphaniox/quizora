@@ -160,7 +160,7 @@ export function enablePushNotifications(requestPermission = false): Promise<bool
   return pushInitialization;
 }
 
-export async function syncPushNotifications(): Promise<void> {
+export async function syncPushNotifications(isAuthenticated = true): Promise<void> {
   const isNative = Capacitor.isNativePlatform();
   const isWeb = Capacitor.getPlatform() === "web";
   if (!isNative && !isWeb) return;
@@ -173,6 +173,7 @@ export async function syncPushNotifications(): Promise<void> {
     if (token && (platform === "android" || platform === "ios" || platform === "web")) {
       await registerPushDevice(token, platform);
     }
+    if (!isAuthenticated) return;
     const { enabled } = await getPushNotificationPreference();
     if (enabled) {
       if (isNative) await enablePushNotifications(true);
@@ -304,7 +305,8 @@ async function getWebPushToken(requestPermission: boolean): Promise<string | nul
         })
         .then(async () => {
           if (typeof notificationId === "string") {
-            await acknowledgePushNotifications(token, [notificationId]);
+            const { user } = await getCurrentUser();
+            if (user) await acknowledgePushNotifications(token, [notificationId]);
           }
         })
         .catch((error: unknown) => {
