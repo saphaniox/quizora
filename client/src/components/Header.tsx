@@ -2,6 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BadgeCheck,
+  Bell,
   BookOpen,
   BookOpenCheck,
   Award,
@@ -17,12 +18,22 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { useQuery } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { getCurrentUser, saveLanguagePreference, type AccountUser } from "@/lib/api";
-import { setNativeBannerSuppressed, syncPushNotifications } from "@/lib/native-services";
+import {
+  getCurrentUser,
+  saveLanguagePreference,
+  savePushNotificationPreference,
+  type AccountUser,
+} from "@/lib/api";
+import {
+  enablePushNotifications,
+  setNativeBannerSuppressed,
+  syncPushNotifications,
+} from "@/lib/native-services";
 import { changeLanguage, getSavedLanguage, isLanguage, languageOptions } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { notifications } from "@/lib/notifications";
@@ -38,6 +49,7 @@ const links = [
   { to: "/certificate-samples", label: "samples", icon: Award },
   { to: "/certificate", label: "verify", icon: BadgeCheck },
 ] as const;
+const WEB_PUSH_PROMPT_KEY = "quitech_web_push_prompt_decided_v1";
 
 function LanguagePicker({ user }: { user: AccountUser | null }) {
   const { t, i18n } = useTranslation();
@@ -75,6 +87,95 @@ function LanguagePicker({ user }: { user: AccountUser | null }) {
         ))}
       </select>
     </label>
+  );
+}
+
+function WebPushOptInPrompt({ userId }: { userId: string | undefined }) {
+  const { t } = useTranslation();
+  const [visible, setVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const storageKey = userId ? `${WEB_PUSH_PROMPT_KEY}:${userId}` : null;
+
+  useEffect(() => {
+    if (
+      !userId ||
+      Capacitor.isNativePlatform() ||
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      !("serviceWorker" in navigator) ||
+      Notification.permission !== "default"
+    ) {
+      setVisible(false);
+      return;
+    }
+    setVisible(window.localStorage.getItem(`${WEB_PUSH_PROMPT_KEY}:${userId}`) !== "true");
+  }, [userId]);
+
+  const dismiss = () => {
+    if (storageKey) window.localStorage.setItem(storageKey, "true");
+    setVisible(false);
+  };
+
+  const enable = async () => {
+    if (saving || !storageKey) return;
+    setSaving(true);
+    dismiss();
+    try {
+      const permissionGranted = await enablePushNotifications(true);
+      if (!permissionGranted) {
+        notifications.info(t("walletNotificationsPermissionError"), {
+          description: t("walletNotificationsPermissionHelp"),
+        });
+        return;
+      }
+      await savePushNotificationPreference(true);
+      await syncPushNotifications();
+      notifications.success(t("walletNotificationsEnabled"), {
+        description: t("walletNotificationsEnabledDescription"),
+      });
+    } catch {
+      notifications.error(t("walletNotificationsUpdateError"), {
+        description: t("walletTryAgainSoon"),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!visible) return null;
+
+  return (
+    <aside
+      role="region"
+      aria-labelledby="web-push-prompt-title"
+      className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-lg rounded-xl border border-border bg-background p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:bottom-6"
+    >
+      <div className="flex items-start gap-3">
+        <Bell className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 id="web-push-prompt-title" className="font-semibold text-foreground">
+            {t("webPushPromptTitle")}
+          </h2>
+          <div className="mt-3 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={dismiss}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              {t("webPushNotNow")}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void enable()}
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            >
+              {t("webPushEnable")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
   );
 }
 
@@ -280,6 +381,7 @@ export function Header() {
           </nav>
         )}
       </header>
+      <WebPushOptInPrompt userId={userId} />
     </>
   );
 }
