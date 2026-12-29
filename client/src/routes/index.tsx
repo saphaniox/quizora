@@ -87,6 +87,10 @@ function HomePage() {
   });
 
   const levels = useMemo(() => data?.levels ?? [], [data]);
+  const practiceQuestionCount = Math.max(
+    data?.totalQuestions ?? 0,
+    offlineCatalogue.totalQuestions,
+  );
   const user = accountData?.user ?? null;
   const showAuthActions = !accountLoading && !user;
   const accountProgress = useQuery({
@@ -185,7 +189,7 @@ function HomePage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             {data
-              ? t("homeQuestionCount", { count: data.totalQuestions.toLocaleString() })
+              ? t("homeQuestionCount", { count: practiceQuestionCount.toLocaleString() })
               : t("homeQuestionFallback")}{" "}
             {t("learnersAge")}
           </span>
