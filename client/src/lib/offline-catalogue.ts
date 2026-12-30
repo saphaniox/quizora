@@ -1188,11 +1188,34 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
     {
+      id: "job-readiness",
+      name: "Job Readiness & Aptitude Tests",
+      tagline: "Build confidence for aptitude assessments, interviews, and the workplace.",
+      ageRange: "Career learners",
+      order: 5,
+      questionCount: 24,
+      sections: [
+        {
+          id: "job-readiness-aptitude",
+          title: "Job Readiness & Aptitude Tests",
+          description:
+            "Practice numerical, verbal, logical, and data reasoning alongside practical workplace judgment scenarios.",
+          category: "Job Readiness & Aptitude Tests",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-aptitude",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 24,
+        },
+      ],
+    },
+    {
       id: "popular-topics",
       name: "Football & Fan Favourites",
       tagline: "Football and the topics fans love.",
       ageRange: "Ages 13+",
-      order: 5,
+      order: 6,
       questionCount: 11500,
       sections: [
         {
@@ -1497,34 +1520,11 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
     {
-      id: "job-readiness",
-      name: "Job Readiness & Aptitude Tests",
-      tagline: "Build confidence for aptitude assessments, interviews, and the workplace.",
-      ageRange: "Career learners",
-      order: 5,
-      questionCount: 24,
-      sections: [
-        {
-          id: "job-readiness-aptitude",
-          title: "Job Readiness & Aptitude Tests",
-          description:
-            "Practice numerical, verbal, logical, and data reasoning alongside practical workplace judgment scenarios.",
-          category: "Job Readiness & Aptitude Tests",
-          levelId: "job-readiness",
-          levelName: "Job Readiness & Aptitude Tests",
-          sectionId: "job-readiness-aptitude",
-          difficulty: "Medium",
-          timeLimitSeconds: 0,
-          questionCount: 24,
-        },
-      ],
-    },
-    {
       id: "gaming-esports",
       name: "Gaming & Esports",
       tagline: "Play, compete, create, and connect with confidence.",
       ageRange: "Ages 13+",
-      order: 6,
+      order: 7,
       questionCount: 200,
       sections: [
         {
