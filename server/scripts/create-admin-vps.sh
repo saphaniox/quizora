@@ -45,6 +45,14 @@ printf '%s\n' "$admin_password" |
       set -eu
       IFS= read -r ADMIN_PASSWORD
       export ADMIN_PASSWORD
+      if [ -f /app/package.json ]; then
+        cd /app
+      elif [ -f /package.json ]; then
+        cd /
+      else
+        echo "Could not find the API package.json inside container." >&2
+        exit 1
+      fi
       npm run migrate
       npm run admin:create
     '
