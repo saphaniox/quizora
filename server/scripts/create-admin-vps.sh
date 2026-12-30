@@ -18,20 +18,21 @@ if ! docker inspect "$container" >/dev/null 2>&1; then
   exit 1
 fi
 
-printf 'Admin email: '
-IFS= read -r admin_email
-printf 'Display name [Quitech Super Admin]: '
-IFS= read -r admin_name
-printf 'Admin password (at least 8 characters): '
-stty -echo
-IFS= read -r admin_password
-stty echo
-printf '\n'
+admin_email=${ADMIN_EMAIL:-"saptechug@gmail.com"}
+admin_name=${ADMIN_NAME:-"Quitech Super Admin"}
 
-admin_name=${admin_name:-"Quitech Super Admin"}
+if [ -n "${ADMIN_PASSWORD:-}" ]; then
+  admin_password=$ADMIN_PASSWORD
+else
+  printf 'Admin password (at least 8 characters): '
+  stty -echo
+  IFS= read -r admin_password
+  stty echo
+  printf '\n'
+fi
 
-if [ -z "$admin_email" ] || [ ${#admin_password} -lt 8 ]; then
-  echo "A valid email and a password of at least 8 characters are required." >&2
+if [ ${#admin_password} -lt 8 ]; then
+  echo "A password of at least 8 characters is required." >&2
   exit 1
 fi
 
