@@ -78,6 +78,9 @@ import { useTranslation } from "react-i18next";
 export const Route = createFileRoute("/quizzes/$id")({
   validateSearch: (search: Record<string, unknown>) => ({
     ...(typeof search["challengeId"] === "string" ? { challengeId: search["challengeId"] } : {}),
+    ...(typeof search["challengeQuestionCount"] === "string"
+      ? { challengeQuestionCount: search["challengeQuestionCount"] }
+      : {}),
     ...(typeof search["dailyChallengeDate"] === "string"
       ? { dailyChallengeDate: search["dailyChallengeDate"] }
       : {}),
@@ -118,6 +121,12 @@ const questionIssueOptions = [
 function storedCountryToOption(country: PlayerCountry | null): CountryDialCode | null {
   if (!country) return null;
   return findCountryByIso(country.iso) ?? { iso: country.iso, name: country.name, dialCode: "" };
+}
+
+function challengeQuestionCountFromLocation(): number {
+  if (typeof window === "undefined") return 10;
+  const candidate = Number(new URLSearchParams(window.location.search).get("challengeQuestionCount"));
+  return [10, 25, 50, 100, 200, 500].includes(candidate) ? candidate : 10;
 }
 
 function progressAnswerCount(progress: SavedProgress): number {
@@ -190,6 +199,9 @@ function QuizPage() {
   const { t, i18n: translationInstance } = useTranslation();
 
   const [challengeId, setChallengeId] = useState<string | undefined>(challengeIdFromLocation);
+  const [challengeQuestionCount, setChallengeQuestionCount] = useState(
+    challengeQuestionCountFromLocation,
+  );
   const [started, setStarted] = useState(false);
   const [playerName, setPlayerName] = useState("");
   const [attemptCountry, setAttemptCountry] = useState<CountryDialCode | null>(null);
@@ -543,7 +555,7 @@ function QuizPage() {
     }
     setCertificatePromptMode(null);
     const savedName = playerName.trim() || account?.displayName || t("quizFlowAnonymousName");
-    setMode(activeChallengeId ? 10 : selectedMode);
+    setMode(activeChallengeId ? (challengeQuestionCount as Mode) : selectedMode);
     setSeed(activeChallengeId ?? Date.now().toString(36));
     setAnswers({});
     setFlagged([]);
@@ -627,7 +639,11 @@ function QuizPage() {
     },
   ];
   const quizModes = activeChallengeId
-    ? availableQuizModes.filter((option) => option.value === 10)
+    ? availableQuizModes.filter(
+        (option) =>
+          option.value === challengeQuestionCount ||
+          (challengeQuestionCount === 500 && option.value === "full"),
+      )
     : availableQuizModes;
 
   const createChallenge = () => {
@@ -635,6 +651,7 @@ function QuizPage() {
       const newChallengeId = createChallengeId();
       const url = new URL(window.location.href);
       url.searchParams.set("challengeId", newChallengeId);
+      url.searchParams.set("challengeQuestionCount", String(challengeQuestionCount));
       window.history.replaceState(window.history.state, "", url);
       setChallengeId(newChallengeId);
     } catch (failure) {
@@ -646,19 +663,21 @@ function QuizPage() {
 
   const shareChallengeLink = async () => {
     if (!activeChallengeId) return;
-    const link = webAppUrl(`/quizzes/${encodeURIComponent(id)}?challengeId=${activeChallengeId}`);
+    const link = webAppUrl(
+      `/quizzes/${encodeURIComponent(id)}?challengeId=${activeChallengeId}&challengeQuestionCount=${challengeQuestionCount}`,
+    );
     try {
       if (Capacitor.isNativePlatform()) {
         await Share.share({
           title: t("quizFlowChallengeShareTitle"),
-          text: t("quizFlowChallengeShareText"),
+          text: t("quizFlowChallengeShareText", { count: challengeQuestionCount }),
           url: link,
           dialogTitle: t("quizFlowChallengeShareDialog"),
         });
       } else if (navigator.share) {
         await navigator.share({
           title: t("quizFlowChallengeShareTitle"),
-          text: t("quizFlowChallengeShareText"),
+          text: t("quizFlowChallengeShareText", { count: challengeQuestionCount }),
           url: link,
         });
       } else {
@@ -771,14 +790,30 @@ function QuizPage() {
               </div>
             </section>
           ) : (
-            <button
-              type="button"
-              onClick={createChallenge}
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5"
-            >
-              <Users className="h-4 w-4" />
-              {t("quizFlowCreateChallenge")}
-            </button>
+            <div className="mt-4 flex flex-col gap-3 rounded-lg border border-primary/30 p-4 sm:flex-row sm:items-end">
+              <label className="flex-1 text-sm font-medium text-foreground">
+                {t("quizFlowChallengeQuestionCount")}
+                <select
+                  value={challengeQuestionCount}
+                  onChange={(event) => setChallengeQuestionCount(Number(event.target.value))}
+                  className="mt-2 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground"
+                >
+                  {[10, 25, 50, 100, 200, 500].map((count) => (
+                    <option key={count} value={count}>
+                      {count} {t("questions")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={createChallenge}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+              >
+                <Users className="h-4 w-4" />
+                {t("quizFlowCreateChallenge")}
+              </button>
+            </div>
           )}
           <div className="mt-3 grid gap-3">
             {quizModes.map((option) => (

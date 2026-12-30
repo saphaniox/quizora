@@ -154,13 +154,15 @@ function ResultsPage() {
   const leaderboardImproved = result.leaderboardImproved !== false;
   const shareUrl = webAppUrl(
     `/quizzes/${encodeURIComponent(attempt.quizId)}${
-      attempt.challengeId ? `?challengeId=${attempt.challengeId}` : ""
+      attempt.challengeId
+        ? `?challengeId=${attempt.challengeId}&challengeQuestionCount=${attempt.questions.length}`
+        : ""
     }`,
   );
 
   const share = async () => {
     const shareLine = attempt.challengeId
-      ? t("resultsShareChallenge", { url: shareUrl })
+      ? t("resultsShareChallenge", { count: attempt.questions.length, url: shareUrl })
       : t("resultsShareQuiz", { url: shareUrl });
     const text = `${t("resultsShareIntro", {
       percentage: result.percentage,

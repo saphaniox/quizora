@@ -33,7 +33,7 @@ import { collegeExtraSections } from "./bank/college-extra.js";
 import { professionalSections } from "./bank/professional.js";
 import { professionalExtraSections } from "./bank/professional-extra.js";
 import { careerReadinessSection } from "./bank/careerReadiness.js";
-import { jobReadinessAptitudeSection } from "./bank/jobReadinessAptitude.js";
+import { jobReadinessAptitudeSections } from "./bank/jobReadinessAptitude.js";
 import {
   primaryTopicSections,
   secondaryTopicSections,
@@ -261,7 +261,7 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
       "Build confidence for aptitude assessments, interviews, and the workplace.",
     ageRange: "Career learners",
     order: 5,
-    sections: [jobReadinessAptitudeSection],
+    sections: jobReadinessAptitudeSections,
   },
   {
     id: "popular-topics",

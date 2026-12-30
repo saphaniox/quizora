@@ -1193,7 +1193,7 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       tagline: "Build confidence for aptitude assessments, interviews, and the workplace.",
       ageRange: "Career learners",
       order: 5,
-      questionCount: 24,
+      questionCount: 2524,
       sections: [
         {
           id: "job-readiness-aptitude",
@@ -1205,8 +1205,73 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
           levelName: "Job Readiness & Aptitude Tests",
           sectionId: "job-readiness-aptitude",
           difficulty: "Medium",
-          timeLimitSeconds: 0,
+          timeLimitSeconds: 2880,
           questionCount: 24,
+        },
+        {
+          id: "job-readiness-numerical",
+          title: "Numerical Reasoning",
+          description:
+            "Workplace percentage, ratio, profit, interest, time, and operational calculation practice.",
+          category: "Numerical Reasoning",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-numerical",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 500,
+        },
+        {
+          id: "job-readiness-verbal",
+          title: "Verbal & Communication Reasoning",
+          description:
+            "Professional vocabulary, workplace reading, concise writing, and argument evaluation practice.",
+          category: "Verbal & Communication Reasoning",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-verbal",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 500,
+        },
+        {
+          id: "job-readiness-logical",
+          title: "Logical & Critical Reasoning",
+          description:
+            "Sequence analysis, conditional reasoning, deduction, and critical evaluation for professional aptitude tests.",
+          category: "Logical & Critical Reasoning",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-logical",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 500,
+        },
+        {
+          id: "job-readiness-data",
+          title: "Data Interpretation",
+          description:
+            "Charts, tables, averages, percentages, trends, and operational data analysis for job aptitude assessments.",
+          category: "Data Interpretation",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-data",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 500,
+        },
+        {
+          id: "job-readiness-workplace",
+          title: "Workplace Judgment",
+          description:
+            "Professional conduct, communication, prioritization, confidentiality, teamwork, and ethical decision-making.",
+          category: "Workplace Judgment",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-workplace",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 500,
         },
       ],
     },
@@ -1582,7 +1647,7 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
   ],
-  totalQuestions: 55248,
+  totalQuestions: 57748,
 };
 
-export const offlineSectionCount = 116;
+export const offlineSectionCount = 121;

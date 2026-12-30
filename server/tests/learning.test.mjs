@@ -273,27 +273,45 @@ test("career-readiness practice uses distinct prompts with useful explanations",
   assert.ok(quiz.questions.every((question) => !/\bset \d+\b/i.test(question.text)));
 });
 
-test("job-readiness aptitude catalogue is independent and covers reasoning and workplace judgment", async () => {
-  const quiz = quizModel
+test("job-readiness aptitude catalogue has independent professional sections with 500 questions each", async () => {
+  const quizzes = quizModel
     .listBuiltInQuizzes()
-    .find((item) => item.sectionId === "job-readiness-aptitude");
-  assert.ok(quiz);
-  assert.equal(quiz.title, "Job Readiness & Aptitude Tests");
-  assert.equal(quiz.levelId, "job-readiness");
-  assert.equal(quiz.questions.length, 24);
+    .filter((item) => item.sectionId.startsWith("job-readiness-"));
+  assert.equal(quizzes.length, 5);
+  const expectedIds = [
+    "job-readiness-numerical",
+    "job-readiness-verbal",
+    "job-readiness-logical",
+    "job-readiness-data",
+    "job-readiness-workplace",
+  ];
+  assert.deepEqual(
+    quizzes.map((item) => item.sectionId),
+    expectedIds,
+  );
+  for (const quiz of quizzes) {
+    assert.equal(quiz.levelId, "job-readiness");
+    assert.equal(quiz.questions.length, 500);
+    assert.equal(
+      new Set(quiz.questions.map((question) => question.text.toLocaleLowerCase())).size,
+      quiz.questions.length,
+    );
+  }
   const levels = await quizModel.listLevels();
   const jobReadinessLevel = levels.find((level) => level.id === "job-readiness");
   const professionalLevel = levels.find((level) => level.id === "professional");
   assert.equal(jobReadinessLevel?.name, "Job Readiness & Aptitude Tests");
   assert.deepEqual(
     jobReadinessLevel?.sections.map((section) => section.id),
-    ["job-readiness-aptitude"],
+    expectedIds,
   );
   assert.ok(
     professionalLevel?.sections.every(
-      (section) => section.id !== "job-readiness-aptitude",
+      (section) => !section.id.startsWith("job-readiness-"),
     ),
   );
+  const quiz = quizzes[0];
+  assert.ok(quiz);
   assert.equal(
     new Set(quiz.questions.map((question) => question.text.toLocaleLowerCase()))
       .size,
@@ -315,10 +333,14 @@ test("job-readiness aptitude catalogue is independent and covers reasoning and w
     quiz.questions.some((question) => question.text.includes("percentage")),
   );
   assert.ok(
-    quiz.questions.some((question) => question.text.includes("letter")),
+    quizzes.some((item) =>
+      item.questions.some((question) => question.text.includes("letter")),
+    ),
   );
   assert.ok(
-    quiz.questions.some((question) => question.text.includes("deadline")),
+    quizzes.some((item) =>
+      item.questions.some((question) => question.text.includes("deadline")),
+    ),
   );
 });
 

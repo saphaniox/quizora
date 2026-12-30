@@ -287,16 +287,16 @@ function HomePage() {
                     : t("quickRoundToStart")}
             </p>
             {savedQuiz ? (
-              <a
-                href={`/quizzes/${encodeURIComponent(savedQuiz.quizId)}${
-                  savedQuiz.challengeId
-                    ? `?challengeId=${encodeURIComponent(savedQuiz.challengeId)}`
-                    : ""
-                }`}
+              <Link
+                to="/quizzes/$id"
+                params={{ id: savedQuiz.quizId }}
+                search={
+                  savedQuiz.challengeId ? { challengeId: savedQuiz.challengeId } : ({} as never)
+                }
                 className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
                 {t("resumeQuiz")} <ArrowRight className="h-4 w-4" />
-              </a>
+              </Link>
             ) : dueReviewCount ? (
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Link
