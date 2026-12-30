@@ -63,10 +63,8 @@ import {
   resetAdminUserPassword,
   updateAdminUserRole,
   type FeedbackStatus,
-  type AdminUser,
   type AdminSystemMetrics,
   type AdminIntegrationStatus,
-  type AdminAnalytics,
   type AdminEmailTemplate,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -93,8 +91,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { title: i18n.t("adminPageTitle") },
       {
         name: "description",
-        content:
-          i18n.t("adminPageDescription"),
+        content: i18n.t("adminPageDescription"),
       },
       { property: "og:title", content: i18n.t("adminPageTitle") },
       {
@@ -561,8 +558,7 @@ function AdminPage() {
       });
       setAppUpdateAction({
         tone: "ready",
-        message:
-          t("adminAppUpdateReminderSaved"),
+        message: t("adminAppUpdateReminderSaved"),
       });
       void appUpdateQuery.refetch();
     },
@@ -833,8 +829,7 @@ function AdminPage() {
       {
         label: t("adminCertificateCoverage"),
         value: nonStandardRuns.length,
-        detail:
-          t("adminCertificateCoverageDetail"),
+        detail: t("adminCertificateCoverageDetail"),
         tone: nonStandardRuns.length ? "blocked" : "ready",
       },
       {
@@ -855,37 +850,34 @@ function AdminPage() {
     systemMetricsQuery.dataUpdatedAt,
     analyticsQuery.dataUpdatedAt,
   );
-  const refreshedLabel = refreshedAt ? new Date(refreshedAt).toLocaleString() : t("adminWaitingForData");
+  const refreshedLabel = refreshedAt
+    ? new Date(refreshedAt).toLocaleString()
+    : t("adminWaitingForData");
 
   const readiness: ReadinessItem[] = [
     {
       label: t("adminQuestionDelivery"),
-      detail:
-        t("adminQuestionDeliveryDescription"),
+      detail: t("adminQuestionDeliveryDescription"),
       tone: "ready",
     },
     {
       label: t("adminAdminAuthorization"),
-      detail:
-        t("adminAdminAuthorizationDescription"),
+      detail: t("adminAdminAuthorizationDescription"),
       tone: "ready",
     },
     {
       label: t("adminAccountDeletion"),
-      detail:
-        t("adminAccountDeletionDescription"),
+      detail: t("adminAccountDeletionDescription"),
       tone: "ready",
     },
     {
       label: t("adminLegalPages"),
-      detail:
-        t("adminLegalPagesDescription"),
+      detail: t("adminLegalPagesDescription"),
       tone: "ready",
     },
     {
       label: t("adminCatalogueGovernance"),
-      detail:
-        t("adminCatalogueGovernanceDescription"),
+      detail: t("adminCatalogueGovernanceDescription"),
       tone: "ready",
     },
   ];
@@ -1140,7 +1132,9 @@ function AdminPage() {
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminSystemTelemetry")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminSystemTelemetry")}
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Runtime and database measurements from the API server. Refreshes every 30 seconds.
               </p>
@@ -1286,7 +1280,8 @@ function AdminPage() {
                     SMTP:{" "}
                     {integrationStatusQuery.data.email.providers.smtp.verified
                       ? "ready"
-                      : integrationStatusQuery.data.email.providers.smtp.error || t("adminNotVerified")}
+                      : integrationStatusQuery.data.email.providers.smtp.error ||
+                        t("adminNotVerified")}
                   </p>
                   <p>
                     Resend:{" "}
@@ -1312,7 +1307,9 @@ function AdminPage() {
         >
           <div className="flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
-            <h2 className="text-base font-semibold text-card-foreground">{t("adminPushNotification")}</h2>
+            <h2 className="text-base font-semibold text-card-foreground">
+              {t("adminPushNotification")}
+            </h2>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Send greetings, learning news, and app or service updates to opted-in mobile devices,
@@ -1417,7 +1414,9 @@ function AdminPage() {
         <section className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
             <Mail className="h-5 w-5 text-primary" />
-            <h2 className="text-base font-semibold text-card-foreground">{t("adminEmailLearners")}</h2>
+            <h2 className="text-base font-semibold text-card-foreground">
+              {t("adminEmailLearners")}
+            </h2>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Send a considered update to eligible learners. Each email uses their name and respects
@@ -1592,7 +1591,9 @@ function AdminPage() {
           <section className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminPlatformAnalytics")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminPlatformAnalytics")}
+              </h2>
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <label className="text-xs font-medium text-muted-foreground">
@@ -1660,7 +1661,9 @@ function AdminPage() {
             </div>
             <div className="mt-5 grid gap-5 lg:grid-cols-2">
               <div>
-                <h3 className="text-sm font-semibold text-card-foreground">{t("adminTopCountries")}</h3>
+                <h3 className="text-sm font-semibold text-card-foreground">
+                  {t("adminTopCountries")}
+                </h3>
                 <div className="mt-3 space-y-2">
                   {analyticsQuery.data.countries.length === 0 ? (
                     <p className="text-sm text-muted-foreground">{t("adminNoCountryData")}</p>
@@ -1733,7 +1736,9 @@ function AdminPage() {
                 <div className="space-y-4">
                   <label className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{t("adminEnableReminder")}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {t("adminEnableReminder")}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         Display update prompts on every open while the app is behind the target
                         version.
@@ -1780,7 +1785,9 @@ function AdminPage() {
 
                   <label className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{t("adminBlockUntilUpdate")}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {t("adminBlockUntilUpdate")}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         If on, the dialog is required and can only be dismissed by updating the app.
                       </p>
@@ -1836,7 +1843,9 @@ function AdminPage() {
                       disabled={saveAppUpdateMutation.isPending}
                       className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
-                      {saveAppUpdateMutation.isPending ? t("adminSaving") : t("adminSaveUpdatePolicy")}
+                      {saveAppUpdateMutation.isPending
+                        ? t("adminSaving")
+                        : t("adminSaveUpdatePolicy")}
                     </button>
                   </div>
                 </div>
@@ -1912,12 +1921,18 @@ function AdminPage() {
                 <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="px-2 py-3 font-medium sm:px-5">{t("adminSection")}</th>
-                    <th className="hidden px-5 py-3 font-medium sm:table-cell">{t("adminLevel")}</th>
-                    <th className="hidden px-5 py-3 font-medium sm:table-cell">{t("adminDifficulty")}</th>
+                    <th className="hidden px-5 py-3 font-medium sm:table-cell">
+                      {t("adminLevel")}
+                    </th>
+                    <th className="hidden px-5 py-3 font-medium sm:table-cell">
+                      {t("adminDifficulty")}
+                    </th>
                     <th className="hidden px-5 py-3 text-right font-medium sm:table-cell">
                       Questions
                     </th>
-                    <th className="w-28 px-2 py-3 font-medium sm:w-auto sm:px-5">{t("adminStatus")}</th>
+                    <th className="w-28 px-2 py-3 font-medium sm:w-auto sm:px-5">
+                      {t("adminStatus")}
+                    </th>
                     <th className="w-16 px-2 py-3 text-right font-medium sm:w-auto sm:px-5">
                       Action
                     </th>
@@ -1979,7 +1994,9 @@ function AdminPage() {
                                 ) : (
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                 )}
-                                {editable?.published === false ? t("adminHidden") : t("adminAuditPublished")}
+                                {editable?.published === false
+                                  ? t("adminHidden")
+                                  : t("adminAuditPublished")}
                               </span>
                               {editable?.hasDraftChanges && (
                                 <span
@@ -2167,7 +2184,9 @@ function AdminPage() {
 
           <div className="grid min-w-0 gap-6 xl:grid-cols-2">
             <section className="rounded-lg border border-border bg-card p-5">
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminDifficultyMix")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminDifficultyMix")}
+              </h2>
               <div className="mt-5 space-y-4">
                 {difficultyCounts.map(({ difficulty, count }) => (
                   <div key={difficulty} className="min-w-0">
@@ -2187,7 +2206,9 @@ function AdminPage() {
             </section>
 
             <section className="rounded-lg border border-border bg-card p-5">
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminReadiness")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminReadiness")}
+              </h2>
               <div className="mt-4 space-y-3">
                 {readiness.map((item) => (
                   <div
@@ -2207,7 +2228,9 @@ function AdminPage() {
           <section className="rounded-lg border border-border bg-card p-5">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminLearnerActivity")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminLearnerActivity")}
+              </h2>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <MiniStat label={t("adminAverageScore")} value={`${activity.averageScore}%`} />
@@ -2220,7 +2243,9 @@ function AdminPage() {
           <section className="rounded-lg border border-border bg-card p-5">
             <div className="flex items-center gap-2">
               <Gauge className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminContentQa")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminContentQa")}
+              </h2>
             </div>
             <div className="mt-4 space-y-3">
               {qaFlags.map((flag) => (
@@ -2248,10 +2273,16 @@ function AdminPage() {
           <section className="rounded-lg border border-border bg-card p-5">
             <div className="flex items-center gap-2">
               <Database className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminArchitecture")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminArchitecture")}
+              </h2>
             </div>
             <div className="mt-4 space-y-3 text-sm">
-              <ArchitectureRow label={t("adminBrowser")} value={t("adminReactUiOnly")} tone="ready" />
+              <ArchitectureRow
+                label={t("adminBrowser")}
+                value={t("adminReactUiOnly")}
+                tone="ready"
+              />
               <ArchitectureRow
                 label={t("adminQuizApi")}
                 value={t("adminQuizApiDescription")}
@@ -2366,7 +2397,9 @@ function AdminPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <UsersRound className="h-5 w-5 text-primary" />
-                <h2 className="text-base font-semibold text-card-foreground">{t("adminUserManagement")}</h2>
+                <h2 className="text-base font-semibold text-card-foreground">
+                  {t("adminUserManagement")}
+                </h2>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 Search accounts and permanently remove their linked progress, scores, and
@@ -2602,7 +2635,9 @@ function AdminPage() {
             </table>
           </div>
           {(usersQuery.data?.users ?? []).length === 0 && (
-            <p className="p-8 text-center text-sm text-muted-foreground">{t("adminNoMatchingUsers")}</p>
+            <p className="p-8 text-center text-sm text-muted-foreground">
+              {t("adminNoMatchingUsers")}
+            </p>
           )}
         </section>
 
@@ -2750,7 +2785,9 @@ function AdminPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Send className="h-5 w-5 text-primary" />
-                <h2 className="text-base font-semibold text-card-foreground">{t("adminUserFeedback")}</h2>
+                <h2 className="text-base font-semibold text-card-foreground">
+                  {t("adminUserFeedback")}
+                </h2>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 See what learners want changed, added, or fixed.
@@ -2843,7 +2880,9 @@ function AdminPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <History className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-semibold text-card-foreground">{t("adminRecentAdminChanges")}</h2>
+              <h2 className="text-base font-semibold text-card-foreground">
+                {t("adminRecentAdminChanges")}
+              </h2>
             </div>
             <span className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground">
               {formatNumber(auditLog.length)} events
@@ -2876,7 +2915,9 @@ function AdminPage() {
         <section className="mt-6 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-primary" />
-            <h2 className="text-base font-semibold text-card-foreground">{t("adminLargestSections")}</h2>
+            <h2 className="text-base font-semibold text-card-foreground">
+              {t("adminLargestSections")}
+            </h2>
           </div>
           <div className="mt-5 grid gap-3 lg:grid-cols-5">
             {largestSections.map((section) => (

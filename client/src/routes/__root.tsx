@@ -38,7 +38,6 @@ import {
   initializeNativePushNotifications,
   initializePushNotificationActions,
   syncPendingPushNotifications,
-  syncPushNotifications,
   initializeNativeAds,
   setNativeAdAgeGroup,
   setNativeBannerPlacement,
@@ -72,7 +71,6 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   const { t } = useTranslation();
-  console.error(error);
   const router = useRouter();
   useEffect(() => {
     reportError(error, { boundary: "tanstack_root_error_component" });

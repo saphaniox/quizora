@@ -178,7 +178,7 @@ function HomePage() {
     <div>
       <section className="relative isolate overflow-hidden border-b border-border bg-background">
         <img
-          src="/hero-study.png"
+          src="/hero-study.webp"
           alt=""
           aria-hidden="true"
           className="absolute inset-x-0 top-0 -z-20 h-96 w-full object-cover object-[72%_center] sm:inset-0 sm:h-full sm:object-center"

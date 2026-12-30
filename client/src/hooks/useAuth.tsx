@@ -28,25 +28,3 @@ export function useAuth(): AuthState {
 
   return { session, user: session, loading };
 }
-
-export function useIsAdmin(userId: string | undefined): { isAdmin: boolean; checking: boolean } {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [checking, setChecking] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    if (!userId) {
-      setIsAdmin(false);
-      setChecking(false);
-      return;
-    }
-    setChecking(true);
-    setIsAdmin(false);
-    setChecking(false);
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
-  return { isAdmin, checking };
-}

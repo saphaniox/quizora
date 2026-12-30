@@ -1095,6 +1095,19 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
           questionCount: 500,
         },
         {
+          id: "professional-career-readiness",
+          title: "Career Readiness & Workplace Skills",
+          description:
+            "Build practical skills for applications, interviews, communication, teamwork, and professional growth.",
+          category: "Career Readiness & Workplace Skills",
+          levelId: "professional",
+          levelName: "Professional",
+          sectionId: "professional-career-readiness",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 24,
+        },
+        {
           id: "professional-marketing",
           title: "Marketing & Growth",
           description:
@@ -1171,19 +1184,6 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
           difficulty: "Medium",
           timeLimitSeconds: 0,
           questionCount: 500,
-        },
-        {
-          id: "professional-career-readiness",
-          title: "Career Readiness & Workplace Skills",
-          description:
-            "Build practical skills for applications, interviews, communication, teamwork, and professional growth.",
-          category: "Career Readiness & Workplace Skills",
-          levelId: "professional",
-          levelName: "Professional",
-          sectionId: "professional-career-readiness",
-          difficulty: "Medium",
-          timeLimitSeconds: 0,
-          questionCount: 24,
         },
       ],
     },
@@ -1497,6 +1497,29 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
     {
+      id: "job-readiness",
+      name: "Job Readiness & Aptitude Tests",
+      tagline: "Build confidence for aptitude assessments, interviews, and the workplace.",
+      ageRange: "Career learners",
+      order: 5,
+      questionCount: 24,
+      sections: [
+        {
+          id: "job-readiness-aptitude",
+          title: "Job Readiness & Aptitude Tests",
+          description:
+            "Practice numerical, verbal, logical, and data reasoning alongside practical workplace judgment scenarios.",
+          category: "Job Readiness & Aptitude Tests",
+          levelId: "job-readiness",
+          levelName: "Job Readiness & Aptitude Tests",
+          sectionId: "job-readiness-aptitude",
+          difficulty: "Medium",
+          timeLimitSeconds: 0,
+          questionCount: 24,
+        },
+      ],
+    },
+    {
       id: "gaming-esports",
       name: "Gaming & Esports",
       tagline: "Play, compete, create, and connect with confidence.",
@@ -1559,7 +1582,7 @@ export const offlineCatalogue: { levels: Level[]; totalQuestions: number } = {
       ],
     },
   ],
-  totalQuestions: 55224,
+  totalQuestions: 55248,
 };
 
-export const offlineSectionCount = 115;
+export const offlineSectionCount = 116;

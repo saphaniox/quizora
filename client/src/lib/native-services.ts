@@ -59,16 +59,48 @@ let bannerHeight = 0;
 let interstitialReady = false;
 let interstitialPreparing: Promise<boolean> | null = null;
 let nativeAdRequestsAllowed = false;
+let localStorageWarningLogged = false;
+
+function warnLocalStorageUnavailable(operation: string, key: string, error: unknown): void {
+  if (localStorageWarningLogged) return;
+  localStorageWarningLogged = true;
+  console.warn(`Could not ${operation} local storage key "${key}"`, error);
+}
+
+function readLocalStorage(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch (error) {
+    warnLocalStorageUnavailable("read", key, error);
+    return null;
+  }
+}
+
+function writeLocalStorage(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    warnLocalStorageUnavailable("write", key, error);
+  }
+}
+
+function removeLocalStorage(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    warnLocalStorageUnavailable("remove", key, error);
+  }
+}
 
 export function getGuestPushNotificationsEnabled(): boolean {
-  return (
-    typeof window !== "undefined" && window.localStorage.getItem(GUEST_PUSH_ENABLED_KEY) === "true"
-  );
+  return readLocalStorage(GUEST_PUSH_ENABLED_KEY) === "true";
 }
 
 export function getRegisteredPushDeviceToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(PUSH_DEVICE_TOKEN_KEY);
+  return readLocalStorage(PUSH_DEVICE_TOKEN_KEY);
 }
 
 export async function setGuestPushNotificationsEnabled(enabled: boolean): Promise<void> {
@@ -78,7 +110,7 @@ export async function setGuestPushNotificationsEnabled(enabled: boolean): Promis
     throw new Error("This device is not registered for notifications yet.");
   }
   if (token) await savePushDevicePreference(token, enabled);
-  window.localStorage.setItem(GUEST_PUSH_ENABLED_KEY, String(enabled));
+  writeLocalStorage(GUEST_PUSH_ENABLED_KEY, String(enabled));
 }
 
 function applyBannerInset(): void {
@@ -106,19 +138,16 @@ function getBannerId(placement: NativeBannerPlacement): string {
 }
 
 export function getNativeAdAgeGroup(): AdAgeGroup | null {
-  if (typeof window === "undefined") return null;
-  const value = window.localStorage.getItem(AD_AGE_GROUP_KEY);
+  const value = readLocalStorage(AD_AGE_GROUP_KEY);
   return value === "teen" || value === "adult" ? value : null;
 }
 
 export function setNativeAdAgeGroup(value: AdAgeGroup): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(AD_AGE_GROUP_KEY, value);
+  writeLocalStorage(AD_AGE_GROUP_KEY, value);
 }
 
 export function clearNativeAdAgeGroup(): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(AD_AGE_GROUP_KEY);
+  removeLocalStorage(AD_AGE_GROUP_KEY);
 }
 
 export function canRequestNativeAds(): boolean {
@@ -287,7 +316,7 @@ async function getWebPushToken(requestPermission: boolean): Promise<string | nul
   });
   if (!token) return null;
 
-  window.localStorage.setItem(PUSH_DEVICE_TOKEN_KEY, token);
+  writeLocalStorage(PUSH_DEVICE_TOKEN_KEY, token);
   if (!webPushListenerReady) {
     webPushListenerReady = true;
     messagingSdk.onMessage(messaging, (payload) => {
@@ -395,7 +424,7 @@ export async function initializeNativePushNotifications(): Promise<void> {
     }
     if (
       typeof window !== "undefined" &&
-      window.localStorage.getItem(PUSH_STARTUP_PERMISSION_DECIDED_KEY) === "true"
+      readLocalStorage(PUSH_STARTUP_PERMISSION_DECIDED_KEY) === "true"
     ) {
       return;
     }
@@ -405,7 +434,7 @@ export async function initializeNativePushNotifications(): Promise<void> {
 
     const granted = await enablePushNotifications(true);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(PUSH_STARTUP_PERMISSION_DECIDED_KEY, "true");
+      writeLocalStorage(PUSH_STARTUP_PERMISSION_DECIDED_KEY, "true");
     }
     if (granted) {
       await setGuestPushNotificationsEnabled(true);
@@ -462,7 +491,7 @@ async function initializePushNotifications(requestPermission: boolean): Promise<
         void registerPushDevice(value, platform)
           .then(() => {
             if (typeof window !== "undefined") {
-              window.localStorage.setItem(PUSH_DEVICE_TOKEN_KEY, value);
+              writeLocalStorage(PUSH_DEVICE_TOKEN_KEY, value);
             }
             resolvePushRegistration?.();
           })
@@ -689,8 +718,7 @@ export async function prepareNativeQuizInterstitial(): Promise<boolean> {
 }
 
 function readStoredNumber(key: string): number {
-  if (typeof window === "undefined") return 0;
-  const value = Number(window.localStorage.getItem(key));
+  const value = Number(readLocalStorage(key));
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
@@ -698,7 +726,7 @@ export async function maybeShowNativeQuizInterstitial(): Promise<boolean> {
   if (!isNativeQuizInterstitialConfigured() || typeof window === "undefined") return false;
 
   const completionCount = readStoredNumber(INTERSTITIAL_COMPLETION_COUNT_KEY) + 1;
-  window.localStorage.setItem(INTERSTITIAL_COMPLETION_COUNT_KEY, String(completionCount));
+  writeLocalStorage(INTERSTITIAL_COMPLETION_COUNT_KEY, String(completionCount));
 
   const lastShownAt = readStoredNumber(INTERSTITIAL_LAST_SHOWN_KEY);
   const intervalElapsed = Date.now() - lastShownAt >= INTERSTITIAL_MIN_INTERVAL_MS;
@@ -718,8 +746,8 @@ export async function maybeShowNativeQuizInterstitial(): Promise<boolean> {
   interstitialReady = false;
   try {
     await AdMob.showInterstitial({ adId });
-    window.localStorage.setItem(INTERSTITIAL_COMPLETION_COUNT_KEY, "0");
-    window.localStorage.setItem(INTERSTITIAL_LAST_SHOWN_KEY, String(Date.now()));
+    writeLocalStorage(INTERSTITIAL_COMPLETION_COUNT_KEY, "0");
+    writeLocalStorage(INTERSTITIAL_LAST_SHOWN_KEY, String(Date.now()));
     return true;
   } catch (error) {
     console.warn("Interstitial display failed", error);
@@ -733,8 +761,11 @@ export async function setNativeBannerPlacement(
   requestedBannerPlacement = placement;
   try {
     await syncNativeBanner();
-  } catch {
-    // A route can change while an ad is loading. The next route update retries the placement.
+  } catch (error) {
+    console.warn(
+      "Could not update native banner placement; the next route change will retry",
+      error,
+    );
   }
 }
 

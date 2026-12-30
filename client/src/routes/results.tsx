@@ -56,9 +56,15 @@ function ResultsPage() {
 
   useEffect(() => {
     document.title = t("resultsMetaTitle");
-    document.querySelector('meta[name="description"]')?.setAttribute("content", t("resultsMetaDescription"));
-    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t("resultsMetaTitle"));
-    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t("resultsMetaDescription"));
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", t("resultsMetaDescription"));
+    document
+      .querySelector('meta[property="og:title"]')
+      ?.setAttribute("content", t("resultsMetaTitle"));
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute("content", t("resultsMetaDescription"));
   }, [t, translationInstance.language]);
 
   useEffect(() => {
@@ -274,8 +280,7 @@ function ResultsPage() {
             onClick={() => void share()}
             className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent sm:py-2"
           >
-            <Share2 className="h-4 w-4" />{" "}
-            {copied ? t("resultsCopied") : t("resultsShare")}
+            <Share2 className="h-4 w-4" /> {copied ? t("resultsCopied") : t("resultsShare")}
           </button>
           <button
             type="button"
@@ -359,9 +364,7 @@ function ResultsPage() {
       {topEntries.length > 0 && (
         <div className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {attempt.challengeId
-              ? t("resultsChallengeLeaderboard")
-              : t("resultsTopScores")}
+            {attempt.challengeId ? t("resultsChallengeLeaderboard") : t("resultsTopScores")}
           </h2>
           <ol className="mt-3 space-y-2">
             {topEntries.map((entry, position) => (
@@ -393,16 +396,13 @@ function ResultsPage() {
       <div className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-emerald-500" />{" "}
-            {t("resultsCorrect")}
+            <span className="inline-block h-3 w-3 rounded bg-emerald-500" /> {t("resultsCorrect")}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-destructive" />{" "}
-            {t("resultsWrong")}
+            <span className="inline-block h-3 w-3 rounded bg-destructive" /> {t("resultsWrong")}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded bg-muted" />{" "}
-            {t("resultsSkipped")}
+            <span className="inline-block h-3 w-3 rounded bg-muted" /> {t("resultsSkipped")}
           </span>
         </div>
         <div className="mt-3 grid max-h-72 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto pr-1">
@@ -453,7 +453,6 @@ function ResultsPage() {
               selectedOption={attempt.answers[question.id] ?? null}
               onSelect={() => undefined}
               showFeedback
-              isCorrect={result.correctAnswers[question.id]}
               correctOptionIndex={result.correctOptionIndices[question.id]}
               explanation={result.explanations[question.id]}
             />

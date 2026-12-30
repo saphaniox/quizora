@@ -273,6 +273,55 @@ test("career-readiness practice uses distinct prompts with useful explanations",
   assert.ok(quiz.questions.every((question) => !/\bset \d+\b/i.test(question.text)));
 });
 
+test("job-readiness aptitude catalogue is independent and covers reasoning and workplace judgment", async () => {
+  const quiz = quizModel
+    .listBuiltInQuizzes()
+    .find((item) => item.sectionId === "job-readiness-aptitude");
+  assert.ok(quiz);
+  assert.equal(quiz.title, "Job Readiness & Aptitude Tests");
+  assert.equal(quiz.levelId, "job-readiness");
+  assert.equal(quiz.questions.length, 24);
+  const levels = await quizModel.listLevels();
+  const jobReadinessLevel = levels.find((level) => level.id === "job-readiness");
+  const professionalLevel = levels.find((level) => level.id === "professional");
+  assert.equal(jobReadinessLevel?.name, "Job Readiness & Aptitude Tests");
+  assert.deepEqual(
+    jobReadinessLevel?.sections.map((section) => section.id),
+    ["job-readiness-aptitude"],
+  );
+  assert.ok(
+    professionalLevel?.sections.every(
+      (section) => section.id !== "job-readiness-aptitude",
+    ),
+  );
+  assert.equal(
+    new Set(quiz.questions.map((question) => question.text.toLocaleLowerCase()))
+      .size,
+    quiz.questions.length,
+  );
+  assert.ok(
+    quiz.questions.every(
+      ({ options, correctOptionIndex, explanation }) =>
+        options.length === 4 &&
+        new Set(options.map((option) => option.toLocaleLowerCase())).size ===
+          4 &&
+        correctOptionIndex >= 0 &&
+        correctOptionIndex < options.length &&
+        explanation.length >= 50 &&
+        !/^(the question asks|.+ is asking for)\b/i.test(explanation),
+    ),
+  );
+  assert.ok(
+    quiz.questions.some((question) => question.text.includes("percentage")),
+  );
+  assert.ok(
+    quiz.questions.some((question) => question.text.includes("letter")),
+  );
+  assert.ok(
+    quiz.questions.some((question) => question.text.includes("deadline")),
+  );
+});
+
 test("built-in draft comparisons ignore database object-key ordering", async () => {
   const builtIn = builtInLearningLessons[0];
   const { slug, ...content } = builtIn;

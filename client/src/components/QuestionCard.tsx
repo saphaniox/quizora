@@ -11,7 +11,6 @@ interface QuestionCardProps {
   selectedOption: number | null;
   onSelect: (optionIndex: number) => void;
   showFeedback?: boolean | undefined;
-  isCorrect?: boolean | undefined;
   correctOptionIndex?: number | undefined;
   explanation?: string | undefined;
   onReport?: (() => void) | undefined;
@@ -25,7 +24,6 @@ export function QuestionCard({
   selectedOption,
   onSelect,
   showFeedback = false,
-  isCorrect,
   correctOptionIndex,
   explanation,
   onReport,

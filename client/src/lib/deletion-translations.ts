@@ -279,48 +279,61 @@ export const deletionTranslations: Record<Language, Record<string, string>> = {
     deletionDataAccountDeletionPage: "página de exclusão de conta",
   },
   lg: {
-    "deletionAccountMetaTitle": "Ombi la kufuta akawunti",
-    "deletionAccountMetaDescription": "Omba kufutwa ku akawunti ya Quitech ne data ye inayohusiana.",
-    "deletionAccountEyebrow": "Ombi la kufuta akawunti",
-    "deletionAccountHeading": "Unahitaji akawunti yo ya Quitech iondolewe?",
-    "deletionAccountIntro": "Ikiwa umeingia, njia ya mangu ebisingawo ye kufungua pochi yo ya satifiketi ne kufuta akawunti hapo. Ikiwa huwezi kuingia, weereza email ku quitech@saptechug.com ukitumia endagiriro ya email oba ennamba ya essimu iliyounganishwa ne akawunti yo ya Quitech.",
-    "deletionAccountSignedInHeading": "Abakozesa walioingia",
-    "deletionAccountSignedInDescription": "Ggulawo pochi yo ya satifiketi ili uangalie ebinnyonnyola ya akawunti ne uanze kufuta ukiwa umeingia.",
-    "deletionAccountOpenWallet": "Ggulawo pochi ya satifiketi",
-    "deletionAccountCannotSignIn": "Huwezi kuingia",
-    "deletionAccountEmailIntro": "Weereza email ku",
-    "deletionAccountEmailSubject": "Sazaamu akawunti yange ya Quitech",
-    "deletionAccountEmailInstructions": "yenye mada \"{{subject}}\". Huenda tukakuuliza ebibuuzo machache ili kuhakikisha tunafuta akawunti tuufu.",
-    "deletionAccountAfterHeading": "Kinachotokea oluvannyuma ya kufuta",
-    "deletionAccountAfterDescription": "Tunaondoa akawunti ya kuingia ne vipindi vyake vinavyoendelea. Ezimu ya likodi zinaweza kubaki zinapohitajika ku obukuumi, kuzuia matumizi mabaya, kufuata amateeka oba kuthibitisha satifiketi, nga ilivyoelezwa kwenye Enkola ey'ekyama.",
-    "deletionDataMetaTitle": "Sazaamu data yo",
-    "deletionDataMetaDescription": "Yiga jinsi ya kuiomba Quitech ifute ezimu oba data zonna ow'obuntu inayohusishwa ne akawunti yo.",
-    "deletionDataOgDescription": "Yiga jinsi ya kuiomba Quitech ifute akawunti ne data ya ebibuuzo yo.",
-    "deletionDataEyebrow": "Data yo, ekyokulondako lako",
-    "deletionDataHeading": "Unataka tufute data yo?",
-    "deletionDataIntro": "Osobola kutuomba tuondoe ezimu oba data zonna ow'obuntu iliyounganishwa ne akawunti yo ya Quitech awatali kufunga akawunti yenyewe. Huhitaji kuingia ili kutumia omuko huu.",
-    "deletionDataHowToHeading": "Jinsi ya kutuma ombi",
-    "deletionDataStepEmail": "Weereza email ku",
-    "deletionDataEmailSubject": "Sazaamu data yange ya Quitech",
-    "deletionDataStepSubject": "Tumia mada \"{{subject}}\" ne utaje ikiwa unataka data fulani oba data zonna ifutwe.",
-    "deletionDataStepVerifyIdentity": "Tuambie endagiriro ya email oba ennamba ya essimu iliyounganishwa ne akawunti yo. Kino hutusaidia kuthibitisha kuwa tunabadilisha akawunti tuufu.",
-    "deletionDataStartEmail": "Tandika ombi ku email",
-    "deletionDataCanRemove": "Tunachoweza kuondoa",
-    "deletionDataRemovableIdentity": "Endagiriro ya email oba ennamba ya essimu ya akawunti ne erinnya la kuonyesha.",
-    "deletionDataRemovableQuiz": "Enkulaakulana ya ebibuuzo yaliyohifadhiwa, majaribio, obubonero ne likodi za ekiseera.",
-    "deletionDataRemovableCountry": "Amawulire ya kyesalirawo ya eggwanga iliyounganishwa ne akawunti yo.",
-    "deletionDataRemovableCertificates": "Satifiketi vilivyohifadhiwa ne likodi za vipindi vya akawunti, ikiwa vinaweza kufutwa.",
-    "deletionDataMayRetain": "Tunachoweza kuhitaji okutereka",
-    "deletionDataRetainedCompliance": "Amawulire zinazohitajika ku kufuata amateeka, obukuumi oba kuzuia matumizi mabaya.",
-    "deletionDataRetainedCertificates": "Likodi za uthibitishaji wa satifiketi zinazohitajika ili satifiketi vilivyotolewa viendelee kuthibitishika.",
-    "deletionDataRetentionDescription": "Tunahifadhi likodi hizi ku ekiseera unaohitajika tu ku sababu zilizo hapo waggulu. Oluvannyuma ya kuthibitisha ombi lako, tunalenga kulishughulikia munda ya lunaku 30. Tutaeleza ikiwa kitu chochote kinahitaji kuhifadhiwa ku ekiseera mrefu ebisingawo.",
-    "deletionDataPolicyIntro": "Ku ebinnyonnyola kamili, soma",
-    "deletionDataPrivacyPolicy": "Enkola ey'ekyama",
-    "deletionDataOrVisit": "oba tembelea",
-    "deletionDataAccountDeletionPage": "omuko wa kufuta akawunti"
+    deletionAccountMetaTitle: "Okusaba okusazaamu akawunti",
+    deletionAccountMetaDescription: "Saba Quitech okusazaamu akawunti yo ne data ekwatagana nayo.",
+    deletionAccountEyebrow: "Okusaba okusazaamu akawunti",
+    deletionAccountHeading: "Oyagala akawunti yo eya Quitech esazibwemu?",
+    deletionAccountIntro:
+      "Bw'oba oyingidde mu akawunti yo, ekkubo ery'amangu kwe kuggulawo etterekero lyo lya satifiketi osazemu akawunti okuva eyo. Bw'oba tosobola kuyingira, weereza email ku quitech@saptechug.com ng'okozesa endagiriro ya email oba ennamba ya ssimu eyayungibwa ku akawunti yo eya Quitech.",
+    deletionAccountSignedInHeading: "Abakozesa abayingidde",
+    deletionAccountSignedInDescription:
+      "Ggulawo etterekero lyo lya satifiketi olabe ebikwata ku akawunti yo era otandike okugisazaamu ng'oyingidde.",
+    deletionAccountOpenWallet: "Ggulawo etterekero lya satifiketi",
+    deletionAccountCannotSignIn: "Tosobola kuyingira",
+    deletionAccountEmailIntro: "Weereza email ku",
+    deletionAccountEmailSubject: "Sazaamu akawunti yange ya Quitech",
+    deletionAccountEmailInstructions:
+      'ng\'olina omulamwa "{{subject}}". Tuyinza okukubuuza ebibuuzo ebitonotono okukakasa nti tusazaamu akawunti entuufu.',
+    deletionAccountAfterHeading: "Ebigenda okubaawo ng'esaziddwamu",
+    deletionAccountAfterDescription:
+      "Tujja kuggyawo akawunti ey'okuyingiramu n'ebiseera by'okuyiga ebikyagenda mu maaso. Likodi ezimu ziyinza okusigalaawo bwe kiba kyetaagisa olw'obukuumi, okuziyiza okukozesa obubi, okugoberera amateeka oba okukakasa satifiketi, nga bwe kinnyonnyolwa mu Enkola y'Ebyama.",
+    deletionDataMetaTitle: "Sazaamu data yo",
+    deletionDataMetaDescription:
+      "Yiga okusaba Quitech esazeemu data yo ey'obuntu ekwatagana ne akawunti yo.",
+    deletionDataOgDescription: "Yiga okusaba Quitech esazeemu akawunti yo ne data y'ebibuuzo byo.",
+    deletionDataEyebrow: "Data yo, ky'osalawo",
+    deletionDataHeading: "Oyagala tusazeemu data yo?",
+    deletionDataIntro:
+      "Osobola okutusaba tusazeemu data yo ey'obuntu ekwatagana ne akawunti yo eya Quitech awatali kusazaamu akawunti yennyini. Tolina kuyingira mu akawunti okukozesa omuko guno.",
+    deletionDataHowToHeading: "Engeri y'okusaba",
+    deletionDataStepEmail: "Weereza email ku",
+    deletionDataEmailSubject: "Sazaamu data yange ya Quitech",
+    deletionDataStepSubject:
+      'Wandiika omulamwa "{{subject}}" era otegeeze data ki oba data yonna gy\'oyagala tusazeemu.',
+    deletionDataStepVerifyIdentity:
+      "Tubuulire endagiriro ya email oba ennamba ya ssimu eyayungibwa ku akawunti yo. Kino kituyamba okukakasa nti tukyusa akawunti entuufu.",
+    deletionDataStartEmail: "Tandika okusaba ng'oyita mu email",
+    deletionDataCanRemove: "Data gye tuyinza okusazaamu",
+    deletionDataRemovableIdentity:
+      "Endagiriro ya email oba ennamba ya ssimu ey'akawunti n'erinnya eriragibwa.",
+    deletionDataRemovableQuiz:
+      "Enkulaakulana eyeterekeddwa mu bibuuzo, okugezesa, obubonero ne likodi z'ebiseera.",
+    deletionDataRemovableCountry:
+      "Amawulire g'eggwanga ag'okwesalirawo agayungibwa ku akawunti yo.",
+    deletionDataRemovableCertificates:
+      "Satifiketi ezeterekeddwa ne likodi z'ebiseera bya akawunti, bwe kiba kisoboka okuzisazaamu.",
+    deletionDataMayRetain: "Data gye tuyinza okwetaaga okukuuma",
+    deletionDataRetainedCompliance:
+      "Amawulire ageetaagisa okugoberera amateeka, okukuuma obukuumi oba okuziyiza okukozesa obubi.",
+    deletionDataRetainedCertificates:
+      "Likodi ez'okukakasa satifiketi, ezetaagisa okusobola okweyongera okukakasa satifiketi ezaaweebwa.",
+    deletionDataRetentionDescription:
+      "Tukuuma likodi zino okumala ekiseera ekyetaagisa ku nsonga ezo zokka. Bwe tumala okukakasa okusaba kwo, tugenderera okukutuukiriza mu nnaku 30. Tujja kukutegeeza singa wabaawo ekintu ekyetaaga okukuumibwa okumala ekiseera ekiwanvu.",
+    deletionDataPolicyIntro: "Okufuna ebikwata ku nsonga eno mu bujjuvu, soma",
+    deletionDataPrivacyPolicy: "Enkola ey'ekyama",
+    deletionDataOrVisit: "oba genda ku",
+    deletionDataAccountDeletionPage: "omuko ogw'okusazaamu akawunti",
   },
 };
 
 export type DeletionTranslationKey = keyof typeof deletionTranslations.en;
-
-

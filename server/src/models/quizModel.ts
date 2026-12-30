@@ -33,6 +33,7 @@ import { collegeExtraSections } from "./bank/college-extra.js";
 import { professionalSections } from "./bank/professional.js";
 import { professionalExtraSections } from "./bank/professional-extra.js";
 import { careerReadinessSection } from "./bank/careerReadiness.js";
+import { jobReadinessAptitudeSection } from "./bank/jobReadinessAptitude.js";
 import {
   primaryTopicSections,
   secondaryTopicSections,
@@ -254,11 +255,20 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
     ],
   },
   {
+    id: "job-readiness",
+    name: "Job Readiness & Aptitude Tests",
+    tagline:
+      "Build confidence for aptitude assessments, interviews, and the workplace.",
+    ageRange: "Career learners",
+    order: 5,
+    sections: [jobReadinessAptitudeSection],
+  },
+  {
     id: "popular-topics",
     name: "Football & Fan Favourites",
     tagline: "Football and the topics fans love.",
     ageRange: "Ages 13+",
-    order: 5,
+    order: 6,
     sections: popularTopicSections,
   },
   {
@@ -266,7 +276,7 @@ const levelDefinitions: (Level & { sections: SectionDefinition[] })[] = [
     name: "Gaming & Esports",
     tagline: "Play, compete, create, and connect with confidence.",
     ageRange: "Ages 13+",
-    order: 6,
+    order: 7,
     sections: gamingEsportsSections,
   },
 ];

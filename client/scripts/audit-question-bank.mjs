@@ -10,6 +10,7 @@ const resolveFilename = Module._resolveFilename;
 const loadModule = Module._load;
 const intentionalPracticeSectionTargets = new Map([
   ["professional-career-readiness", 24],
+  ["job-readiness-aptitude", 24],
   ["popular-gaming", 50],
   ["gaming-competition", 50],
   ["gaming-design-tech", 50],
